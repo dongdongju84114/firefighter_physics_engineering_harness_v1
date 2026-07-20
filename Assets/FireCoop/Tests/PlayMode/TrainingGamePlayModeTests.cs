@@ -307,6 +307,148 @@ namespace FireCoop.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PlayerFireContactDamage_RespectsExtinguishedStateGatesAndReset()
+        {
+            CaptureGlobalSettings();
+            var load = SceneManager.LoadSceneAsync(GameScenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            while (!load.isDone)
+            {
+                yield return null;
+            }
+
+            gameScene = SceneManager.GetSceneByPath(GameScenePath);
+            var runner = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root =>
+                    root.GetComponentsInChildren<FireCoopTrainingGame>(true))
+                .Single();
+            var frameCount = 0;
+            while (!runner.IsReady && runner.enabled && frameCount++ < ReadyFrameBudget)
+            {
+                yield return null;
+            }
+
+            Assert.That(runner.IsReady, Is.True, runner.LastError);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+            Assert.That(runner.PlayerHealth01, Is.EqualTo(1f));
+            Assert.That(runner.PlayerIsDowned, Is.False);
+
+            var fire = runner.FireTargets[0];
+            var hazard = fire.GetComponent<SphereCollider>();
+            Assert.That(hazard, Is.Not.Null);
+            var playerController = runner
+                .GetComponentsInChildren<CharacterController>(true)
+                .Single();
+            var hazardScale = hazard.transform.lossyScale;
+            var hazardRadius = hazard.radius * Mathf.Max(
+                Mathf.Abs(hazardScale.x),
+                Mathf.Abs(hazardScale.y),
+                Mathf.Abs(hazardScale.z));
+            var playerScale = playerController.transform.lossyScale;
+            var playerRadius = playerController.radius * Mathf.Max(
+                Mathf.Abs(playerScale.x),
+                Mathf.Abs(playerScale.z));
+            var physicalContactDistance = hazardRadius +
+                                          playerRadius +
+                                          playerController.skinWidth;
+            var outsidePosition = fire.transform.position +
+                                  Vector3.back * (physicalContactDistance + 0.05f);
+            outsidePosition.y = 0.05f;
+            runner.MovePlayerForTests(outsidePosition);
+            yield return null;
+
+            Assert.That(runner.ActiveFireContactCountForTests, Is.Zero);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+
+            var contactPosition = fire.transform.position +
+                                  Vector3.back * (physicalContactDistance + 0.01f);
+            contactPosition.y = 0.05f;
+            runner.MovePlayerForTests(contactPosition);
+            var healthBeforeProductionFrame = runner.PlayerHealth;
+            yield return null;
+
+            Assert.That(runner.ActiveFireContactCountForTests, Is.EqualTo(1));
+            Assert.That(runner.PlayerHealth, Is.LessThan(healthBeforeProductionFrame));
+
+            runner.ResetMission();
+            runner.MovePlayerForTests(contactPosition);
+            runner.UpdatePlayerHealthForTests(0.5f);
+
+            Assert.That(runner.ActiveFireContactCountForTests, Is.EqualTo(1));
+            Assert.That(runner.ActiveFireExposureForTests, Is.EqualTo(1f));
+            Assert.That(
+                runner.PlayerHealth,
+                Is.EqualTo(runner.PlayerMaxHealth - 9f).Within(0.001f));
+            Assert.That(runner.FireDamagePulse01ForTests, Is.EqualTo(1f));
+
+            var gatedHealth = runner.PlayerHealth;
+            runner.OpenCustomizationForTests();
+            Assert.That(runner.CustomizationOpenForTests, Is.True);
+            runner.UpdatePlayerHealthForTests(1f);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(gatedHealth));
+            runner.CancelCustomizationForTests();
+
+            Assert.That(runner.SetSimulationAuthorityForTests(false), Is.True);
+            Assert.That(runner.HasSimulationAuthorityForTests, Is.False);
+            runner.UpdatePlayerHealthForTests(1f);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(gatedHealth));
+            Assert.That(runner.SetSimulationAuthorityForTests(true), Is.True);
+
+            runner.SetPausedForTests(true);
+            Assert.That(runner.PausedForTests, Is.True);
+            runner.UpdatePlayerHealthForTests(1f);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(gatedHealth));
+            runner.SetPausedForTests(false);
+
+            runner.ResetMission();
+            fire.ResetTarget(0f);
+            runner.MovePlayerForTests(contactPosition);
+            runner.UpdatePlayerHealthForTests(1f);
+
+            Assert.That(fire.IsExtinguished, Is.True);
+            Assert.That(runner.ActiveFireContactCountForTests, Is.Zero);
+            Assert.That(runner.ActiveFireExposureForTests, Is.Zero);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+
+            runner.ResetMission();
+            runner.MovePlayerForTests(contactPosition);
+            runner.UpdatePlayerHealthForTests(10f);
+
+            Assert.That(runner.PlayerHealth, Is.Zero);
+            Assert.That(runner.PlayerIsDowned, Is.True);
+            Assert.That(runner.JumpForTests(), Is.False);
+            var downedPosition = runner.PlayerPositionForTests;
+            runner.StepCharacterForTests(1f);
+            var settledDownedPosition = runner.PlayerPositionForTests;
+            Assert.That(
+                settledDownedPosition.x,
+                Is.EqualTo(downedPosition.x).Within(0.001f));
+            Assert.That(
+                settledDownedPosition.z,
+                Is.EqualTo(downedPosition.z).Within(0.001f));
+            Assert.That(settledDownedPosition.y, Is.LessThanOrEqualTo(downedPosition.y));
+            runner.OpenCustomizationForTests();
+            Assert.That(runner.CustomizationOpenForTests, Is.False);
+            Assert.That(runner.TryInteractForTests(), Is.False);
+            runner.SetSprayOverrideForTests(true);
+            yield return null;
+            Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+
+            runner.SetPausedForTests(true);
+            runner.ResetMission();
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+            Assert.That(runner.PlayerHealth01, Is.EqualTo(1f));
+            Assert.That(runner.PlayerIsDowned, Is.False);
+            Assert.That(runner.ActiveFireContactCountForTests, Is.Zero);
+            Assert.That(runner.ActiveFireExposureForTests, Is.Zero);
+            Assert.That(runner.PausedForTests, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(originalTimeScale));
+
+            runner.enabled = false;
+        }
+
+        [UnityTest]
         public IEnumerator TrainingGame_UsesAuthoritativeWaterForFireAndWetGrid()
         {
             CaptureGlobalSettings();
@@ -350,6 +492,8 @@ namespace FireCoop.Tests.PlayMode
                 Is.EqualTo(FireCoopTrainingGame.ExpectedInteractivePropCount));
             Assert.That(runner.GeneratedMapPartCount, Is.GreaterThan(300));
             Assert.That(runner.GeneratedFirefighterPartCount, Is.GreaterThan(28));
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+            Assert.That(runner.PlayerIsDowned, Is.False);
             Assert.That(
                 runner.PeerAppearanceSignaturesForTests.Distinct().Count(),
                 Is.EqualTo(FireCoopTrainingGame.ExpectedLoopbackPeerCount - 1),
@@ -366,6 +510,20 @@ namespace FireCoop.Tests.PlayMode
                 boundaries.All(item =>
                     item.TryGetComponent<Collider>(out var boundaryCollider) &&
                     boundaryCollider.enabled),
+                Is.True);
+            var districtGround = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .Single(item => item.name == "Training District Asphalt")
+                .GetComponent<BoxCollider>();
+            Assert.That(districtGround, Is.Not.Null);
+            Assert.That(districtGround.bounds.size.x, Is.GreaterThanOrEqualTo(143.9f));
+            Assert.That(districtGround.bounds.size.z, Is.GreaterThanOrEqualTo(83.9f));
+            Assert.That(
+                gameScene
+                    .GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                    .Any(item => item.name == "Expanded District Amenities"),
                 Is.True);
             var apartmentRoots = gameScene
                 .GetRootGameObjects()
@@ -498,6 +656,8 @@ namespace FireCoop.Tests.PlayMode
                 Is.LessThan(0.001f),
                 "Hiding SCBA visuals must keep the hose attachment alive.");
             Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+            Assert.That(runner.PlayerIsDowned, Is.False);
             Assert.That(
                 runner.FluidDispatchCount,
                 Is.EqualTo(dispatchesBeforeCustomization),
@@ -867,6 +1027,11 @@ namespace FireCoop.Tests.PlayMode
             Assert.That(
                 runner.ExtinguishedFireCount,
                 Is.EqualTo(FireCoopTrainingGame.FireTargetCount));
+            var healthAfterRealSuppression = runner.PlayerHealth;
+            runner.MovePlayerForTests(fire.transform.position);
+            runner.UpdatePlayerHealthForTests(1f);
+            Assert.That(runner.ActiveFireContactCountForTests, Is.Zero);
+            Assert.That(runner.PlayerHealth, Is.EqualTo(healthAfterRealSuppression));
             yield return null;
             Assert.That(
                 runner.MissionComplete,
@@ -1112,6 +1277,8 @@ namespace FireCoop.Tests.PlayMode
                 "Reset must restore all movable household props. " +
                 string.Join(" | ", invalidResetProps));
             Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+            Assert.That(runner.PlayerHealth, Is.EqualTo(runner.PlayerMaxHealth));
+            Assert.That(runner.PlayerIsDowned, Is.False);
             Assert.That(
                 runner.WetSurfaces.All(surface => surface.Wetness01 <= 0.0001f),
                 Is.True,

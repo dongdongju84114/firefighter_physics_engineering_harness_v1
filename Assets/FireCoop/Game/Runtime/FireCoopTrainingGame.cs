@@ -47,6 +47,7 @@ namespace FireCoop.Game
         private const float MediumCarrySpeedMultiplier = 0.78f;
         private const float SmallPropThrowSpeed = 8.5f;
         private const float MediumPropThrowSpeed = 6.2f;
+        private const float FireContactPadding = 0.02f;
 
         private static readonly string[] SquadLabels =
         {
@@ -110,12 +111,14 @@ namespace FireCoop.Game
         private FluidJetGameplayCaster gameplayCaster;
         private WettableSurface[] wetSurfaces = Array.Empty<WettableSurface>();
         private FireTarget[] fireTargets = Array.Empty<FireTarget>();
+        private SphereCollider[] fireHazardColliders = Array.Empty<SphereCollider>();
         private RescueCivilian[] rescueCivilians = Array.Empty<RescueCivilian>();
         private InteractiveHouseholdProp[] householdProps =
             Array.Empty<InteractiveHouseholdProp>();
         private FireTarget activeSuppressionTarget;
         private FireTarget fireOutFeedbackTarget;
         private CharacterController characterController;
+        private FirefighterHealth playerHealth;
         private ProceduralFirefighterView playerView;
         private Rigidbody nozzleAnchorBody;
         private ConfigurableJoint nozzleJoint;
@@ -164,6 +167,8 @@ namespace FireCoop.Game
         private float fireOutFeedbackTimer;
         private float customizationSavedTimer;
         private float interactionToastTimer;
+        private float activeFireExposure;
+        private int activeFireContactCount;
         private float originalFixedDeltaTime;
         private float originalTimeScale;
         private bool originalRunInBackground;
@@ -184,6 +189,7 @@ namespace FireCoop.Game
         private GUIStyle fireNameStyle;
         private GUIStyle centerStyle;
         private GUIStyle missionCompleteStyle;
+        private GUIStyle downedStyle;
         private GUIStyle customizationButtonStyle;
         private GUIStyle customizationActiveButtonStyle;
         private Texture2D whiteTexture;
@@ -214,6 +220,21 @@ namespace FireCoop.Game
             : wetSurfaces.Average(surface => surface != null ? surface.Wetness01 : 0f);
         public float CurrentPressure01 =>
             pressureController != null ? pressureController.CurrentPressure01 : 0f;
+        public float PlayerHealth => playerHealth != null
+            ? playerHealth.CurrentHealth
+            : 0f;
+        public float PlayerMaxHealth => playerHealth != null
+            ? playerHealth.MaxHealth
+            : FirefighterHealth.MaximumHealth;
+        public float PlayerHealth01 => playerHealth != null
+            ? playerHealth.NormalizedHealth01
+            : 0f;
+        public bool PlayerIsDowned => playerHealth != null && playerHealth.IsDowned;
+        public float FireDamagePulse01ForTests => playerHealth != null
+            ? playerHealth.DamagePulse01
+            : 0f;
+        public int ActiveFireContactCountForTests => activeFireContactCount;
+        public float ActiveFireExposureForTests => activeFireExposure;
         public bool MissionComplete => missionComplete;
         public FireTarget[] FireTargets => fireTargets;
         public RescueCivilian[] RescueCivilians => rescueCivilians;
@@ -249,6 +270,9 @@ namespace FireCoop.Game
         public FirefighterAppearance PlayerAppearanceForTests => currentAppearance;
         public string PlayerAppearanceSignatureForTests => currentAppearance.Signature;
         public bool CustomizationOpenForTests => customizationOpen;
+        public bool PausedForTests => paused;
+        public bool HasSimulationAuthorityForTests =>
+            coordinator != null && coordinator.HasSimulationAuthority;
         public bool CustomizationBackViewForTests => customizationBackView;
         public bool SprayReleaseGateActiveForTests =>
             suppressSprayUntilMouseReleased;
@@ -370,7 +394,8 @@ namespace FireCoop.Game
                 $"[FIRECOOP_GAME_READY] fires={FireCount} wetTiles={WetTileCount} " +
                 $"peers={NetworkConnectedPeerCount} mapParts={GeneratedMapPartCount} " +
                 $"firefighterParts={GeneratedFirefighterPartCount} " +
-                $"civilians={CivilianCount} props={InteractivePropCount}");
+                $"civilians={CivilianCount} props={InteractivePropCount} " +
+                $"health={PlayerHealth:F0}");
             StartCoroutine(EnableHoseSafetyAfterInitialPoseSettles());
 
             if (automatedSmoke)
@@ -407,7 +432,7 @@ namespace FireCoop.Game
                 0f,
                 interactionToastTimer - Time.unscaledDeltaTime);
 
-            if (!missionComplete && !paused && !customizationOpen)
+            if (!missionComplete && !paused && !customizationOpen && !PlayerIsDowned)
             {
                 missionElapsed += Time.deltaTime;
             }
@@ -418,10 +443,19 @@ namespace FireCoop.Game
                 HandlePauseAndCursorInput();
                 if (!paused && !customizationOpen)
                 {
-                    HandlePlayerInput();
+                    if (PlayerIsDowned)
+                    {
+                        moveAmount = 0f;
+                        MoveCharacter(Vector3.zero, Time.deltaTime, false);
+                    }
+                    else
+                    {
+                        HandlePlayerInput();
+                    }
                 }
             }
 
+            UpdatePlayerFireDamage(Time.deltaTime);
             UpdatePressureInput();
             if (!paused && !customizationOpen)
             {
@@ -673,6 +707,17 @@ namespace FireCoop.Game
             mouseHeldOverride = held;
         }
 
+        public void SetPausedForTests(bool value)
+        {
+            paused = value;
+            Time.timeScale = paused ? 0f : originalTimeScale;
+        }
+
+        public bool SetSimulationAuthorityForTests(bool value)
+        {
+            return coordinator != null && coordinator.SetSimulationAuthority(value);
+        }
+
         public void OpenCustomizationForTests()
         {
             OpenCustomization();
@@ -751,7 +796,20 @@ namespace FireCoop.Game
 
         public void StepCharacterForTests(float deltaTime)
         {
-            MoveCharacter(Vector3.zero, Mathf.Max(0f, deltaTime), false);
+            var stepDeltaTime = Mathf.Max(0f, deltaTime);
+            if (PlayerIsDowned)
+            {
+                moveAmount = 0f;
+                MoveCharacter(Vector3.zero, stepDeltaTime, false);
+                return;
+            }
+
+            MoveCharacter(Vector3.zero, stepDeltaTime, false);
+        }
+
+        public void UpdatePlayerHealthForTests(float deltaTime)
+        {
+            UpdatePlayerFireDamage(Mathf.Max(0f, deltaTime));
         }
 
         public bool TryInteractForTests()
@@ -853,6 +911,10 @@ namespace FireCoop.Game
                 fireTargets[i]?.ResetTarget();
             }
 
+            playerHealth?.ResetHealth();
+            activeFireContactCount = 0;
+            activeFireExposure = 0f;
+
             if (heldProp != null)
             {
                 heldProp.Release(Vector3.zero);
@@ -882,6 +944,8 @@ namespace FireCoop.Game
             pitch = 8f;
             missionElapsed = 0f;
             missionComplete = false;
+            paused = false;
+            Time.timeScale = originalTimeScale;
             introTimer = 4f;
             sprayOverride = null;
             mouseHeldOverride = null;
@@ -1008,6 +1072,7 @@ namespace FireCoop.Game
             peerVisuals.Clear();
             wetSurfaces = Array.Empty<WettableSurface>();
             fireTargets = Array.Empty<FireTarget>();
+            fireHazardColliders = Array.Empty<SphereCollider>();
             rescueCivilians = Array.Empty<RescueCivilian>();
             householdProps = Array.Empty<InteractiveHouseholdProp>();
             activeSuppressionTarget = null;
@@ -1016,6 +1081,9 @@ namespace FireCoop.Game
             escortingCivilian = null;
             interactionCivilian = null;
             interactionProp = null;
+            playerHealth = null;
+            activeFireContactCount = 0;
+            activeFireExposure = 0f;
             forceQueue = null;
             RestoreGlobalSettings();
             if (instance == this)
@@ -1143,6 +1211,8 @@ namespace FireCoop.Game
             characterController.stepOffset = 0.32f;
             characterController.slopeLimit = 48f;
             characterController.skinWidth = 0.045f;
+            playerHealth = playerObject.AddComponent<FirefighterHealth>();
+            playerHealth.ResetHealth();
 
             currentAppearance = automatedSmoke || Application.isBatchMode
                 ? FirefighterCustomizationCatalog.DefaultAppearance
@@ -1250,6 +1320,7 @@ namespace FireCoop.Game
         private bool BuildFireTargets()
         {
             fireTargets = new FireTarget[FireTargetCount];
+            fireHazardColliders = new SphereCollider[FireTargetCount];
             for (var i = 0; i < fireTargets.Length; i++)
             {
                 var fireObject = new GameObject($"Fire Receiver {i + 1:00}");
@@ -1281,6 +1352,7 @@ namespace FireCoop.Game
                 }
 
                 fireTargets[i] = target;
+                fireHazardColliders[i] = collider;
             }
 
             return true;
@@ -1479,7 +1551,9 @@ namespace FireCoop.Game
             if (FireCount != FireTargetCount ||
                 WetTileCount != ExpectedWetTileCount ||
                 CivilianCount != RescueCivilianCount ||
-                InteractivePropCount != ExpectedInteractivePropCount)
+                InteractivePropCount != ExpectedInteractivePropCount ||
+                playerHealth == null ||
+                fireHazardColliders.Length != FireTargetCount)
             {
                 return Fail("TRAINING_GAME_OBJECT_COUNT_INVALID");
             }
@@ -1518,7 +1592,7 @@ namespace FireCoop.Game
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.C))
+            if (Input.GetKeyDown(KeyCode.C) && !PlayerIsDowned)
             {
                 OpenCustomization();
                 return;
@@ -1550,7 +1624,7 @@ namespace FireCoop.Game
 
         private void OpenCustomization()
         {
-            if (!IsReady || customizationOpen)
+            if (!IsReady || customizationOpen || PlayerIsDowned)
             {
                 return;
             }
@@ -1700,6 +1774,7 @@ namespace FireCoop.Game
             interactionProp = null;
             interactionPrompt = string.Empty;
             if (!IsReady || paused || customizationOpen || missionComplete ||
+                PlayerIsDowned ||
                 characterController == null || playerView?.NozzleOutlet == null)
             {
                 return;
@@ -1836,6 +1911,7 @@ namespace FireCoop.Game
         private bool HandleInteractionInput()
         {
             if (!IsReady || paused || customizationOpen || missionComplete ||
+                PlayerIsDowned ||
                 coordinator == null || !coordinator.HasSimulationAuthority)
             {
                 return false;
@@ -1990,6 +2066,7 @@ namespace FireCoop.Game
                 }
 
                 if (civilian.IsFollowing &&
+                    !PlayerIsDowned &&
                     coordinator != null &&
                     coordinator.HasSimulationAuthority)
                 {
@@ -2052,7 +2129,7 @@ namespace FireCoop.Game
 
         private bool TryStartJump()
         {
-            if (!IsPlayerGroundedForJump())
+            if (PlayerIsDowned || !IsPlayerGroundedForJump())
             {
                 return false;
             }
@@ -2147,12 +2224,163 @@ namespace FireCoop.Game
                         !suppressSprayThisFrame &&
                         !suppressSprayUntilMouseReleased &&
                         mouseHeld);
-            if (paused || customizationOpen)
+            if (paused || customizationOpen || PlayerIsDowned)
             {
                 held = false;
             }
 
             SetPressureTarget(held ? 1f : 0f);
+        }
+
+        private void UpdatePlayerFireDamage(float deltaTime)
+        {
+            if (playerHealth == null)
+            {
+                return;
+            }
+
+            activeFireContactCount = 0;
+            activeFireExposure = 0f;
+            var damageEnabled = IsReady &&
+                                !paused &&
+                                !customizationOpen &&
+                                !missionComplete &&
+                                !playerHealth.IsDowned &&
+                                coordinator != null &&
+                                coordinator.HasSimulationAuthority;
+            if (damageEnabled &&
+                TryGetPlayerWorldCapsule(
+                    out var capsuleBottom,
+                    out var capsuleTop,
+                    out var capsuleRadius))
+            {
+                var hazardCount = Mathf.Min(
+                    fireTargets.Length,
+                    fireHazardColliders.Length);
+                for (var i = 0; i < hazardCount; i++)
+                {
+                    var target = fireTargets[i];
+                    var hazard = fireHazardColliders[i];
+                    if (target == null ||
+                        target.IsExtinguished ||
+                        hazard == null ||
+                        !hazard.enabled ||
+                        !hazard.gameObject.activeInHierarchy ||
+                        !DoesSphereTouchCapsule(
+                            hazard,
+                            capsuleBottom,
+                            capsuleTop,
+                            capsuleRadius))
+                    {
+                        continue;
+                    }
+
+                    activeFireContactCount++;
+                    activeFireExposure += target.Heat01;
+                }
+            }
+
+            var wasDowned = playerHealth.IsDowned;
+            playerHealth.TickAccumulatedFireExposure(
+                activeFireExposure,
+                Mathf.Max(0f, deltaTime));
+            if (!wasDowned && playerHealth.IsDowned)
+            {
+                HandlePlayerDowned();
+            }
+        }
+
+        private bool TryGetPlayerWorldCapsule(
+            out Vector3 bottom,
+            out Vector3 top,
+            out float radius)
+        {
+            bottom = Vector3.zero;
+            top = Vector3.zero;
+            radius = 0f;
+            if (characterController == null || !characterController.enabled)
+            {
+                return false;
+            }
+
+            var playerTransform = characterController.transform;
+            var scale = playerTransform.lossyScale;
+            var horizontalScale = Mathf.Max(
+                Mathf.Abs(scale.x),
+                Mathf.Abs(scale.z));
+            radius = characterController.radius * horizontalScale;
+            var height = characterController.height * Mathf.Abs(scale.y);
+            var center = playerTransform.TransformPoint(characterController.center);
+            var innerHalfHeight = Mathf.Max(0f, height * 0.5f - radius);
+            var vertical = playerTransform.up * innerHalfHeight;
+            bottom = center - vertical;
+            top = center + vertical;
+            return radius > 0f;
+        }
+
+        private bool DoesSphereTouchCapsule(
+            SphereCollider sphere,
+            Vector3 capsuleBottom,
+            Vector3 capsuleTop,
+            float capsuleRadius)
+        {
+            var scale = sphere.transform.lossyScale;
+            var sphereScale = Mathf.Max(
+                Mathf.Abs(scale.x),
+                Mathf.Abs(scale.y),
+                Mathf.Abs(scale.z));
+            var sphereRadius = sphere.radius * sphereScale;
+            var contactRadius = capsuleRadius +
+                                sphereRadius +
+                                characterController.skinWidth +
+                                FireContactPadding;
+            var sphereCenter = sphere.transform.TransformPoint(sphere.center);
+            return PointSegmentSqrDistance(
+                       sphereCenter,
+                       capsuleBottom,
+                       capsuleTop) <=
+                   contactRadius * contactRadius;
+        }
+
+        private static float PointSegmentSqrDistance(
+            Vector3 point,
+            Vector3 segmentStart,
+            Vector3 segmentEnd)
+        {
+            var segment = segmentEnd - segmentStart;
+            var lengthSquared = segment.sqrMagnitude;
+            if (lengthSquared <= 0.000001f)
+            {
+                return (point - segmentStart).sqrMagnitude;
+            }
+
+            var t = Mathf.Clamp01(
+                Vector3.Dot(point - segmentStart, segment) / lengthSquared);
+            var closestPoint = segmentStart + segment * t;
+            return (point - closestPoint).sqrMagnitude;
+        }
+
+        private void HandlePlayerDowned()
+        {
+            moveAmount = 0f;
+            sprayOverride = false;
+            suppressSprayUntilMouseReleased = true;
+            pressureController?.TryResetPressure();
+            if (heldProp != null)
+            {
+                var released = heldProp;
+                heldProp = null;
+                released.Release(Vector3.zero);
+            }
+
+            interactionCivilian = null;
+            interactionProp = null;
+            interactionPrompt = string.Empty;
+            interactionToast = string.Empty;
+            interactionToastTimer = 0f;
+            Debug.Log(
+                $"[FIRECOOP_GAME_PLAYER_DOWN] seconds={missionElapsed:F1} " +
+                $"fireContacts={activeFireContactCount}");
         }
 
         private void SetPressureTarget(float pressure01)
@@ -2328,6 +2556,7 @@ namespace FireCoop.Game
         private void UpdateMissionState()
         {
             if (missionComplete ||
+                PlayerIsDowned ||
                 ExtinguishedFireCount < FireTargetCount ||
                 RescuedCivilianCount < RescueCivilianCount)
             {
@@ -2494,6 +2723,8 @@ namespace FireCoop.Game
             sprayOverride = false;
             yield return new WaitForFixedUpdate();
             if (!missionComplete ||
+                PlayerIsDowned ||
+                PlayerHealth <= 0f ||
                 wetTarget.Wetness01 <= 0f ||
                 NetworkConnectedPeerCount != ExpectedLoopbackPeerCount ||
                 ActiveCoordinatorCount != 1)
@@ -2508,7 +2739,7 @@ namespace FireCoop.Game
                 $"[FIRECOOP_GAME_SMOKE_PASS] fires={ExtinguishedFireCount} " +
                 $"civilians={RescuedCivilianCount} props={InteractivePropCount} " +
                 $"wetness={wetTarget.Wetness01:F3} peers={NetworkConnectedPeerCount} " +
-                $"coordinators={ActiveCoordinatorCount}");
+                $"coordinators={ActiveCoordinatorCount} health={PlayerHealth:F0}");
             Application.Quit(0);
         }
 
@@ -2672,6 +2903,7 @@ namespace FireCoop.Game
             else
             {
                 DrawCrosshair();
+                DrawFireDamageFeedback();
                 DrawFireFeedback();
                 DrawInteractionPrompt();
                 if (introTimer > 0f)
@@ -2679,7 +2911,11 @@ namespace FireCoop.Game
                     DrawIntroCard();
                 }
 
-                if (paused)
+                if (PlayerIsDowned)
+                {
+                    DrawDownedOverlay();
+                }
+                else if (paused)
                 {
                     DrawCenteredOverlay("PAUSED", "Press P to resume");
                 }
@@ -2773,28 +3009,48 @@ namespace FireCoop.Game
         {
             var panel = new Rect(28f, 802f, 1544f, 70f);
             DrawPanel(panel, new Color(0.015f, 0.025f, 0.045f, 0.92f));
-            GUI.Label(new Rect(52f, 816f, 180f, 24f), "NOZZLE PRESSURE", smallStyle);
+            GUI.Label(new Rect(52f, 816f, 160f, 24f), "FIREFIGHTER HP", smallStyle);
             DrawProgressBar(
-                new Rect(52f, 844f, 280f, 12f),
+                new Rect(52f, 844f, 200f, 12f),
+                PlayerHealth01,
+                GetHealthBarColor());
+            GUI.Label(new Rect(266f, 834f, 92f, 28f),
+                $"{PlayerHealth:0}/{PlayerMaxHealth:0}", sectionStyle);
+
+            GUI.Label(new Rect(374f, 816f, 180f, 24f), "NOZZLE PRESSURE", smallStyle);
+            DrawProgressBar(
+                new Rect(374f, 844f, 200f, 12f),
                 CurrentPressure01,
                 new Color(0.12f, 0.76f, 1f));
-            GUI.Label(new Rect(350f, 834f, 100f, 28f),
+            GUI.Label(new Rect(588f, 834f, 82f, 28f),
                 $"{CurrentPressure01 * 100f:0}%", sectionStyle);
 
-            GUI.Label(new Rect(480f, 816f, 150f, 24f), "WET GRID", smallStyle);
+            GUI.Label(new Rect(686f, 816f, 150f, 24f), "WET GRID", smallStyle);
             DrawProgressBar(
-                new Rect(480f, 844f, 250f, 12f),
+                new Rect(686f, 844f, 174f, 12f),
                 AverageWetness01,
                 new Color(0.04f, 0.65f, 0.92f));
-            GUI.Label(new Rect(744f, 834f, 170f, 28f),
+            GUI.Label(new Rect(874f, 834f, 142f, 28f),
                 $"{AverageWetness01 * 100f:0}%  /  {WetTileCount} TILES", sectionStyle);
 
-            GUI.Label(new Rect(1000f, 815f, 540f, 26f),
+            GUI.Label(new Rect(1030f, 815f, 510f, 26f),
                 "WASD MOVE   SHIFT SPRINT   SPACE JUMP   MOUSE AIM   LMB SPRAY",
                 smallStyle);
-            GUI.Label(new Rect(1000f, 841f, 540f, 26f),
+            GUI.Label(new Rect(1030f, 841f, 510f, 26f),
                 "E ASSIST / PICK UP   RMB THROW / PLACE   C GEAR   R RESET   P PAUSE",
                 smallStyle);
+        }
+
+        private Color GetHealthBarColor()
+        {
+            if (PlayerHealth01 > 0.55f)
+            {
+                return new Color(0.12f, 0.88f, 0.48f);
+            }
+
+            return PlayerHealth01 > 0.25f
+                ? new Color(1f, 0.67f, 0.08f)
+                : new Color(1f, 0.18f, 0.08f);
         }
 
         private void DrawCustomizationPanel()
@@ -3090,6 +3346,42 @@ namespace FireCoop.Game
             GUI.color = Color.white;
         }
 
+        private void DrawFireDamageFeedback()
+        {
+            if (playerHealth == null || playerHealth.DamagePulse01 <= 0f)
+            {
+                return;
+            }
+
+            var pulse = playerHealth.DamagePulse01;
+            var borderThickness = Mathf.Lerp(10f, 30f, pulse);
+            GUI.color = new Color(1f, 0.04f, 0.01f, 0.12f + pulse * 0.30f);
+            GUI.DrawTexture(new Rect(0f, 0f, 1600f, borderThickness), whiteTexture);
+            GUI.DrawTexture(
+                new Rect(0f, 900f - borderThickness, 1600f, borderThickness),
+                whiteTexture);
+            GUI.DrawTexture(new Rect(0f, 0f, borderThickness, 900f), whiteTexture);
+            GUI.DrawTexture(
+                new Rect(1600f - borderThickness, 0f, borderThickness, 900f),
+                whiteTexture);
+            GUI.color = Color.white;
+
+            if (activeFireContactCount <= 0 || PlayerIsDowned)
+            {
+                return;
+            }
+
+            DrawPanel(
+                new Rect(620f, 382f, 360f, 48f),
+                new Color(0.16f, 0.012f, 0.006f, 0.94f));
+            GUI.color = new Color(1f, 0.30f, 0.08f);
+            GUI.Label(
+                new Rect(636f, 391f, 328f, 30f),
+                $"FIRE CONTACT  •  -{activeFireExposure * playerHealth.DamagePerSecond:0} HP/s",
+                centerStyle);
+            GUI.color = Color.white;
+        }
+
         private void DrawFireFeedback()
         {
             var text = GetFireFeedbackText();
@@ -3170,6 +3462,28 @@ namespace FireCoop.Game
             GUI.Label(new Rect(500f, 548f, 600f, 30f), "PRESS R TO RUN THE EXERCISE AGAIN", sectionStyle);
         }
 
+        private void DrawDownedOverlay()
+        {
+            DrawPanel(
+                new Rect(470f, 292f, 660f, 270f),
+                new Color(0.13f, 0.008f, 0.004f, 0.97f));
+            GUI.Label(
+                new Rect(500f, 326f, 600f, 70f),
+                "FIREFIGHTER DOWN",
+                downedStyle);
+            GUI.Label(
+                new Rect(525f, 414f, 550f, 64f),
+                "FIRE EXPOSURE REDUCED HP TO ZERO\n" +
+                "MOVEMENT, SPRAY AND INTERACTIONS DISABLED",
+                centerStyle);
+            GUI.color = new Color(1f, 0.70f, 0.16f);
+            GUI.Label(
+                new Rect(525f, 504f, 550f, 30f),
+                "PRESS R TO RESTART THE RESCUE",
+                sectionStyle);
+            GUI.color = Color.white;
+        }
+
         private void DrawCenteredOverlay(string title, string subtitle)
         {
             DrawPanel(new Rect(600f, 345f, 400f, 160f),
@@ -3220,6 +3534,8 @@ namespace FireCoop.Game
             centerStyle.alignment = TextAnchor.MiddleCenter;
             missionCompleteStyle ??= CreateGuiStyle(44, FontStyle.Bold, new Color(0.20f, 0.92f, 0.58f));
             missionCompleteStyle.alignment = TextAnchor.MiddleCenter;
+            downedStyle ??= CreateGuiStyle(44, FontStyle.Bold, new Color(1f, 0.24f, 0.08f));
+            downedStyle.alignment = TextAnchor.MiddleCenter;
             customizationButtonStyle ??= CreateButtonStyle(
                 new Color(0.72f, 0.80f, 0.88f));
             customizationActiveButtonStyle ??= CreateButtonStyle(

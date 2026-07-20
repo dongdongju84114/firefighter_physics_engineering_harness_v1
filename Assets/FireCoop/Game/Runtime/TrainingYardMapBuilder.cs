@@ -51,6 +51,14 @@ namespace FireCoop.Game
 
     public static class TrainingYardMapBuilder
     {
+        private const float DistrictCenterZ = 7f;
+        private const float DistrictWidth = 144f;
+        private const float DistrictDepth = 84f;
+        private const float DistrictWestEdge = -72f;
+        private const float DistrictEastEdge = 72f;
+        private const float DistrictSouthEdge = -35f;
+        private const float DistrictNorthEdge = 49f;
+
         public static TrainingYardLayout Build(
             Transform parent,
             FireCoopGamePalette palette)
@@ -60,6 +68,7 @@ namespace FireCoop.Game
             mapRoot.SetParent(parent, false);
 
             CreateGround(mapRoot, palette, ref generated);
+            CreateExpandedDistrictAmenities(mapRoot, palette, ref generated);
             CreateStation(mapRoot, palette, ref generated);
             CreateTrainingTower(mapRoot, palette, ref generated);
             CreateContainers(mapRoot, palette, ref generated);
@@ -197,8 +206,10 @@ namespace FireCoop.Game
             FireCoopGamePalette palette,
             ref int generated)
         {
-            Box(parent, "Training District Asphalt", new Vector3(0f, -0.22f, 7f),
-                new Vector3(96f, 0.42f, 55f), palette.Asphalt, true, ref generated);
+            Box(parent, "Training District Asphalt",
+                new Vector3(0f, -0.22f, DistrictCenterZ),
+                new Vector3(DistrictWidth, 0.42f, DistrictDepth),
+                palette.Asphalt, true, ref generated);
             Box(parent, "Station Apron", new Vector3(0f, -0.005f, 10.8f),
                 new Vector3(17f, 0.045f, 9f), palette.Concrete, false, ref generated);
             Box(parent, "Entry Road", new Vector3(0f, -0.005f, -9.8f),
@@ -235,6 +246,198 @@ namespace FireCoop.Game
                 0.10f,
                 new Color(0.18f, 0.80f, 1f));
             generated++;
+        }
+
+        private static void CreateExpandedDistrictAmenities(
+            Transform parent,
+            FireCoopGamePalette palette,
+            ref int generated)
+        {
+            var amenities = new GameObject("Expanded District Amenities").transform;
+            amenities.SetParent(parent, false);
+
+            Box(amenities, "West Service Road", new Vector3(-60f, -0.005f, 7f),
+                new Vector3(13.5f, 0.045f, 77f), palette.ConcreteDark, false,
+                ref generated);
+            Box(amenities, "West Service Road Edge Outer",
+                new Vector3(-66.65f, 0.025f, 7f),
+                new Vector3(0.10f, 0.025f, 77f), palette.White, false,
+                ref generated);
+            Box(amenities, "West Service Road Edge Inner",
+                new Vector3(-53.35f, 0.025f, 7f),
+                new Vector3(0.10f, 0.025f, 77f), palette.White, false,
+                ref generated);
+            for (var z = -29f; z <= 43f; z += 6f)
+            {
+                Box(amenities, "West Service Road Center Mark",
+                    new Vector3(-60f, 0.025f, z),
+                    new Vector3(0.13f, 0.025f, 2.5f), palette.SafetyYellow, false,
+                    ref generated);
+            }
+
+            Box(amenities, "North Connector Road", new Vector3(0f, -0.005f, 29f),
+                new Vector3(126f, 0.045f, 7f), palette.ConcreteDark, false,
+                ref generated);
+            for (var x = -55f; x <= 55f; x += 6f)
+            {
+                Box(amenities, "North Connector Center Mark",
+                    new Vector3(x, 0.025f, 29f),
+                    new Vector3(2.6f, 0.025f, 0.13f), palette.SafetyYellow, false,
+                    ref generated);
+            }
+
+            Box(amenities, "South Emergency Access",
+                new Vector3(0f, -0.005f, -26.5f),
+                new Vector3(11f, 0.045f, 17f), palette.ConcreteDark, false,
+                ref generated);
+            for (var z = -32f; z <= -21f; z += 4f)
+            {
+                Box(amenities, "South Emergency Access Center Mark",
+                    new Vector3(0f, 0.025f, z),
+                    new Vector3(0.13f, 0.025f, 1.8f), palette.SafetyYellow, false,
+                    ref generated);
+            }
+
+            CreateEastMusterParking(amenities, palette, ref generated);
+            CreateNorthRestPark(amenities, palette, ref generated);
+        }
+
+        private static void CreateEastMusterParking(
+            Transform parent,
+            FireCoopGamePalette palette,
+            ref int generated)
+        {
+            var parking = new GameObject("East Fire Crew Muster Parking").transform;
+            parking.SetParent(parent, false);
+            Box(parking, "Muster Parking Surface", new Vector3(59f, -0.005f, 8f),
+                new Vector3(22f, 0.045f, 38f), palette.Concrete, false,
+                ref generated);
+            Box(parking, "Muster Parking West Border", new Vector3(48.2f, 0.025f, 8f),
+                new Vector3(0.12f, 0.025f, 37.5f), palette.White, false,
+                ref generated);
+            Box(parking, "Muster Parking East Border", new Vector3(69.8f, 0.025f, 8f),
+                new Vector3(0.12f, 0.025f, 37.5f), palette.White, false,
+                ref generated);
+            Box(parking, "Muster Parking South Border", new Vector3(59f, 0.025f, -10.8f),
+                new Vector3(21.7f, 0.025f, 0.12f), palette.White, false,
+                ref generated);
+            Box(parking, "Muster Parking North Border", new Vector3(59f, 0.025f, 26.8f),
+                new Vector3(21.7f, 0.025f, 0.12f), palette.White, false,
+                ref generated);
+
+            for (var x = 53.6f; x <= 64.4f; x += 5.4f)
+            {
+                Box(parking, "Fire Engine Bay Divider", new Vector3(x, 0.027f, 12.2f),
+                    new Vector3(0.11f, 0.025f, 25f), palette.White, false,
+                    ref generated);
+            }
+
+            for (var bay = 0; bay < 4; bay++)
+            {
+                var bayX = 50.9f + bay * 5.4f;
+                Box(parking, "Fire Engine Stop Bar", new Vector3(bayX, 0.028f, 22.8f),
+                    new Vector3(4.25f, 0.025f, 0.16f), palette.SafetyYellow, false,
+                    ref generated);
+                Box(parking, "Crew Muster Position", new Vector3(bayX, 0.029f, -6.3f),
+                    new Vector3(2.8f, 0.025f, 2.8f),
+                    bay % 2 == 0 ? palette.NetworkCyan : palette.NetworkGreen,
+                    false, ref generated);
+            }
+
+            CreateText(
+                parking,
+                "FIRE CREW MUSTER  //  ENGINE STAGING",
+                new Vector3(59f, 0.045f, -9.4f),
+                Quaternion.Euler(90f, 0f, 0f),
+                0.085f,
+                new Color(0.92f, 0.96f, 1f));
+            generated++;
+        }
+
+        private static void CreateNorthRestPark(
+            Transform parent,
+            FireCoopGamePalette palette,
+            ref int generated)
+        {
+            var park = new GameObject("North Rehab Rest Park").transform;
+            park.SetParent(parent, false);
+            Box(park, "Rest Park Lawn", new Vector3(-10f, -0.005f, 41f),
+                new Vector3(31f, 0.045f, 11.5f), palette.PlantGreen, false,
+                ref generated);
+            Box(park, "Rest Park Walkway", new Vector3(-10f, 0.02f, 41f),
+                new Vector3(2.2f, 0.025f, 11.2f), palette.Concrete, false,
+                ref generated);
+            Box(park, "Rehab Rest Pad", new Vector3(0.5f, 0.02f, 41f),
+                new Vector3(7.5f, 0.025f, 6.2f), palette.Concrete, false,
+                ref generated);
+
+            CreateParkBench(
+                park, new Vector3(-17.5f, 0f, 38.3f), Quaternion.identity,
+                palette, ref generated);
+            CreateParkBench(
+                park, new Vector3(-17.5f, 0f, 43.7f), Quaternion.Euler(0f, 180f, 0f),
+                palette, ref generated);
+            CreateParkBench(
+                park, new Vector3(0.5f, 0f, 41f), Quaternion.Euler(0f, 90f, 0f),
+                palette, ref generated);
+
+            var treePositions = new[]
+            {
+                new Vector3(-23f, 0f, 38f),
+                new Vector3(-23f, 0f, 44f),
+                new Vector3(-4f, 0f, 37f),
+                new Vector3(-4f, 0f, 45f),
+            };
+            for (var i = 0; i < treePositions.Length; i++)
+            {
+                CreateParkTree(park, treePositions[i], palette, ref generated);
+            }
+
+            CreateText(
+                park,
+                "REHAB / REST PARK",
+                new Vector3(-10f, 0.05f, 46.1f),
+                Quaternion.Euler(90f, 0f, 0f),
+                0.09f,
+                new Color(0.78f, 1f, 0.72f));
+            generated++;
+        }
+
+        private static void CreateParkBench(
+            Transform parent,
+            Vector3 position,
+            Quaternion rotation,
+            FireCoopGamePalette palette,
+            ref int generated)
+        {
+            RotatedBox(parent, "Park Bench Seat", position + Vector3.up * 0.52f,
+                new Vector3(2.4f, 0.16f, 0.58f), palette.Wood, rotation, true,
+                ref generated);
+            RotatedBox(parent, "Park Bench Back",
+                position + rotation * new Vector3(0f, 0.96f, 0.25f),
+                new Vector3(2.4f, 0.72f, 0.12f), palette.Wood, rotation, true,
+                ref generated);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                RotatedBox(parent, "Park Bench Leg",
+                    position + rotation * new Vector3(side * 0.82f, 0.25f, 0f),
+                    new Vector3(0.16f, 0.50f, 0.45f), palette.Steel, rotation, true,
+                    ref generated);
+            }
+        }
+
+        private static void CreateParkTree(
+            Transform parent,
+            Vector3 position,
+            FireCoopGamePalette palette,
+            ref int generated)
+        {
+            Cylinder(parent, "Rest Park Tree Trunk", position + Vector3.up * 1.15f,
+                new Vector3(0.20f, 1.15f, 0.20f), palette.WoodDark,
+                Quaternion.identity, true, ref generated);
+            Cylinder(parent, "Rest Park Tree Canopy", position + Vector3.up * 2.85f,
+                new Vector3(1.45f, 0.88f, 1.45f), palette.PlantGreen,
+                Quaternion.identity, false, ref generated);
         }
 
         private static void CreateStation(
@@ -420,54 +623,78 @@ namespace FireCoop.Game
             FireCoopGamePalette palette,
             ref int generated)
         {
-            for (var z = -19f; z <= 34f; z += 3f)
+            for (var z = DistrictSouthEdge + 1f; z <= DistrictNorthEdge; z += 3f)
             {
-                CreateFencePost(parent, new Vector3(-48f, 1.25f, z), palette, ref generated);
-                CreateFencePost(parent, new Vector3(48f, 1.25f, z), palette, ref generated);
+                CreateFencePost(
+                    parent,
+                    new Vector3(DistrictWestEdge, 1.25f, z),
+                    palette,
+                    ref generated);
+                CreateFencePost(
+                    parent,
+                    new Vector3(DistrictEastEdge, 1.25f, z),
+                    palette,
+                    ref generated);
             }
 
-            for (var x = -45f; x <= 45f; x += 3f)
+            for (var x = DistrictWestEdge + 3f;
+                 x <= DistrictEastEdge - 3f;
+                 x += 3f)
             {
-                CreateFencePost(parent, new Vector3(x, 1.25f, 34f), palette, ref generated);
+                CreateFencePost(
+                    parent,
+                    new Vector3(x, 1.25f, DistrictNorthEdge),
+                    palette,
+                    ref generated);
                 if (Mathf.Abs(x) > 5f)
                 {
-                    CreateFencePost(parent, new Vector3(x, 1.25f, -20f), palette, ref generated);
+                    CreateFencePost(
+                        parent,
+                        new Vector3(x, 1.25f, DistrictSouthEdge),
+                        palette,
+                        ref generated);
                 }
             }
 
-            Box(parent, "Fence Left Rail", new Vector3(-48f, 1.25f, 7f),
-                new Vector3(0.08f, 0.08f, 54f), palette.Steel, false, ref generated);
-            Box(parent, "Fence Right Rail", new Vector3(48f, 1.25f, 7f),
-                new Vector3(0.08f, 0.08f, 54f), palette.Steel, false, ref generated);
-            Box(parent, "Fence Rear Rail", new Vector3(0f, 1.25f, 34f),
-                new Vector3(96f, 0.08f, 0.08f), palette.Steel, false, ref generated);
+            Box(parent, "Fence Left Rail",
+                new Vector3(DistrictWestEdge, 1.25f, DistrictCenterZ),
+                new Vector3(0.08f, 0.08f, DistrictDepth),
+                palette.Steel, false, ref generated);
+            Box(parent, "Fence Right Rail",
+                new Vector3(DistrictEastEdge, 1.25f, DistrictCenterZ),
+                new Vector3(0.08f, 0.08f, DistrictDepth),
+                palette.Steel, false, ref generated);
+            Box(parent, "Fence Rear Rail",
+                new Vector3(0f, 1.25f, DistrictNorthEdge),
+                new Vector3(DistrictWidth, 0.08f, 0.08f),
+                palette.Steel, false, ref generated);
 
             CreateInvisibleBoundary(
                 parent,
                 "Yard Boundary Left",
-                new Vector3(-48f, 1.5f, 7f),
-                new Vector3(0.24f, 3f, 54f),
+                new Vector3(DistrictWestEdge, 1.5f, DistrictCenterZ),
+                new Vector3(0.24f, 3f, DistrictDepth),
                 palette,
                 ref generated);
             CreateInvisibleBoundary(
                 parent,
                 "Yard Boundary Right",
-                new Vector3(48f, 1.5f, 7f),
-                new Vector3(0.24f, 3f, 54f),
+                new Vector3(DistrictEastEdge, 1.5f, DistrictCenterZ),
+                new Vector3(0.24f, 3f, DistrictDepth),
                 palette,
                 ref generated);
             CreateInvisibleBoundary(
                 parent,
                 "Yard Boundary Rear",
-                new Vector3(0f, 1.5f, 34f),
-                new Vector3(96f, 3f, 0.24f),
+                new Vector3(0f, 1.5f, DistrictNorthEdge),
+                new Vector3(DistrictWidth, 3f, 0.24f),
                 palette,
                 ref generated);
             CreateInvisibleBoundary(
                 parent,
                 "Yard Boundary Front",
-                new Vector3(0f, 1.5f, -20f),
-                new Vector3(96f, 3f, 0.24f),
+                new Vector3(0f, 1.5f, DistrictSouthEdge),
+                new Vector3(DistrictWidth, 3f, 0.24f),
                 palette,
                 ref generated);
         }
@@ -573,6 +800,11 @@ namespace FireCoop.Game
                 new Vector3(14f, 0f, -9f),
                 new Vector3(-14f, 0f, 8f),
                 new Vector3(14f, 0f, 6f),
+                new Vector3(-60f, 0f, -18f),
+                new Vector3(-60f, 0f, 24f),
+                new Vector3(57f, 0f, -5f),
+                new Vector3(57f, 0f, 20f),
+                new Vector3(-10f, 0f, 40f),
             };
             for (var i = 0; i < positions.Length; i++)
             {
