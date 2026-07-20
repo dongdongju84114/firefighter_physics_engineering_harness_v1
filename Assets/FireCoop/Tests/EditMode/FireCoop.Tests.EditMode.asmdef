@@ -11,7 +11,8 @@
     "FireCoop.Surface",
     "FireCoop.Networking",
     "FireCoop.Steam",
-    "FireCoop.Demo"
+    "FireCoop.Demo",
+    "FireCoop.Game"
   ],
   "includePlatforms": [
     "Editor"

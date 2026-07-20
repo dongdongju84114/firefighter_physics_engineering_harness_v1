@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/FireCoop/Scenes/FireCoopHarnessDemo.unity
     guid: c293e8e235fb9403aa5b33f06ed01a63
+  - enabled: 1
+    path: Assets/FireCoop/Scenes/FireCoopTrainingGame.unity
+    guid: fedc51caf5cc74f1a84841530c891889
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

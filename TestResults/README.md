@@ -16,6 +16,7 @@
 | Step 4 누적 회귀 | 82 / 82 | 44 / 44 | `editmode-step4.xml`, `playmode-step4.xml` |
 | Step 5 누적 회귀 | 110 / 110 | 52 / 52 | `editmode-step5.xml`, `playmode-step5.xml` |
 | Unity 실행 데모 누적 회귀 | 111 / 111 | 53 / 53 | `editmode-full.xml`, `playmode-full.xml` |
+| 소방 훈련 게임 누적 회귀 | 112 / 112 | 55 / 55 | `editmode-training-game.xml`, `playmode-training-game.xml` |
 
 Step 5 누적 회귀에는 Step 1~4 테스트가 모두 포함된다. Step 5에서 추가된 테스트는 EditMode 28개, PlayMode 8개다.
 
@@ -24,6 +25,20 @@ script를 검사한다. PlayMode 1개는 Step 1~5를 순서대로 로드해 각 
 유지하고, 활성 `PhysicsTickCoordinator` 1개, stage readiness, local loopback peer 4개와 종료 후
 singleton/global time 복원을 검사한다. 별도 macOS Development Player 빌드도 5단계 자동
 스모크를 종료 코드 `0`과 `[HARNESS_DEMO_SMOKE_PASS]`로 통과했다.
+
+소방 훈련 게임에서 추가한 EditMode 1개는 별도 게임 씬, 기존 하네스의 첫 번째 build
+entry 유지, game assembly reference와 missing script를 검사한다. PlayMode 2개는 잘못된 초기화의
+즉시 정리와, 실제 `WetSurfaceHarness` 하나를 기반으로 한 절차형 맵 187개 파츠, 소방관
+28개 파츠, 화재 수신기 4개, wet tile 8개, local loopback peer 4개 구성을 검사한다. 테스트
+분사는 기존 pressure → dynamic nozzle → `FluidJetGameplayCaster` → `IFluidReceiver` 경로로
+벽 차폐와 네 화재의 완전 진압, 바닥 wetness 증가 및 재시작 시 dry reset을 확인한다. 씬
+종료 후 coordinator·force queue·receiver registry·surface scheduler와 전역 렌더/시간 상태
+복원도 검사한다.
+
+별도 macOS Development Player `Builds/FireCoopTrainingGame.app`의 자동 스모크도 화재
+`4 / 4`, wetness `0.173`, peer `4 / 4`, active coordinator `1`을 확인하고
+`[FIRECOOP_GAME_SMOKE_PASS]`로 통과했다. 동료 마네킹 이동은 온라인 character replication이
+아니라 실제 local loopback 연결 수에 대응하는 시각 프록시다.
 
 ## Step 5 측정값
 
@@ -150,6 +165,8 @@ Active latch 중 coordinator 또는 constraint adapter 자체를 hand보다 먼�
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-full.xml -logFile TestResults/playmode-full.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -executeMethod FireCoop.Editor.FireCoopPlayableBootstrap.BuildMacOSPlayer -logFile TestResults/player-build.log -quit
 Builds/FireCoopHarness.app/Contents/MacOS/FireCoop\ Physics\ Harness -batchmode -nographics -fireCoopSmoke -logFile TestResults/player-smoke.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -executeMethod FireCoop.Editor.FireCoopTrainingGameBootstrap.BuildMacOSPlayer -logFile TestResults/game-build.log -quit
+Builds/FireCoopTrainingGame.app/Contents/MacOS/FireCoop\ Training\ Yard -batchmode -nographics -fireCoopGameSmoke -logFile TestResults/game-player-smoke.log
 ```
 
 머신별 경로와 라이선스 진단이 들어가는 `.log` 파일은 Git에서 제외하고 NUnit XML만 결과물로 보관한다.

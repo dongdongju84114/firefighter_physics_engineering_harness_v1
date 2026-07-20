@@ -146,6 +146,30 @@ namespace FireCoop.Hose
             return true;
         }
 
+        public bool TryResetPressure()
+        {
+            if (tickCoordinator != null && !tickCoordinator.HasSimulationAuthority)
+            {
+                RejectedCommandCount++;
+                return false;
+            }
+
+            var changed = currentPressure01 > 0f || targetPressure01 > 0f;
+            currentPressure01 = 0f;
+            targetPressure01 = 0f;
+            timeSinceCommand = 0f;
+            hasReceivedCommand = false;
+            TimedOut = false;
+            authorityLossQueued = false;
+            if (changed)
+            {
+                MutationCount++;
+                PublishPressureIfNeeded(true);
+            }
+
+            return true;
+        }
+
         public void QueueAuthorityLossCleanup()
         {
             authorityLossQueued = true;
@@ -158,19 +182,7 @@ namespace FireCoop.Hose
                 return;
             }
 
-            var changed = currentPressure01 > 0f || targetPressure01 > 0f;
-            currentPressure01 = 0f;
-            targetPressure01 = 0f;
-            timeSinceCommand = 0f;
-            hasReceivedCommand = false;
-            TimedOut = false;
-            if (changed)
-            {
-                MutationCount++;
-                PublishPressureIfNeeded(true);
-            }
-
-            authorityLossQueued = false;
+            TryResetPressure();
         }
 
         public void CancelAuthorityLossCleanup()
