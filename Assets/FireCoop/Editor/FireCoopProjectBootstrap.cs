@@ -6,6 +6,7 @@ using FireCoop.Hose;
 using FireCoop.Interaction;
 using FireCoop.Physics;
 using FireCoop.Ragdoll;
+using FireCoop.Surface;
 using UnityEditor;
 using UnityEngine;
 
@@ -24,6 +25,24 @@ namespace FireCoop.Editor
         private const string GripHarnessPrefabPath = PrefabsFolder + "/DualHandGripHarness.prefab";
         private const string HoseProfilePath = SettingsFolder + "/DefaultHoseProfile.asset";
         private const string HoseHarnessPrefabPath = PrefabsFolder + "/HoseNozzleHarness.prefab";
+        private const string SurfaceMaterialsFolder =
+            "Assets/FireCoop/Surface/Materials";
+        private const string SurfaceMaterialSetPath =
+            SettingsFolder + "/DefaultSurfaceMaterialSet.asset";
+        private const string SurfaceProfilePath =
+            SettingsFolder + "/DefaultSurfaceProfile.asset";
+        private const string SurfaceHarnessPrefabPath =
+            PrefabsFolder + "/WetSurfaceHarness.prefab";
+        private const string DrySurfaceMaterialPath =
+            SurfaceMaterialsFolder + "/SurfaceDry.physicMaterial";
+        private const string DampSurfaceMaterialPath =
+            SurfaceMaterialsFolder + "/SurfaceDamp.physicMaterial";
+        private const string WetSurfaceMaterialPath =
+            SurfaceMaterialsFolder + "/SurfaceWet.physicMaterial";
+        private const string SaturatedSurfaceMaterialPath =
+            SurfaceMaterialsFolder + "/SurfaceSaturated.physicMaterial";
+        private const string AgentSurfaceMaterialPath =
+            SurfaceMaterialsFolder + "/SurfaceAgent.physicMaterial";
 
         [MenuItem("FireCoop/Bootstrap/Create Step 1 Assets")]
         public static void CreateStep1Assets()
@@ -79,6 +98,79 @@ namespace FireCoop.Editor
                 $"{HoseProfilePath}, {HoseHarnessPrefabPath}");
         }
 
+        [MenuItem("FireCoop/Bootstrap/Create Step 4 Assets")]
+        public static void CreateStep4Assets()
+        {
+            EnsureFolder(SettingsFolder);
+            EnsureFolder(PrefabsFolder);
+            EnsureFolder(SurfaceMaterialsFolder);
+
+            var dryMaterial = LoadOrCreatePhysicsMaterial(
+                DrySurfaceMaterialPath,
+                "SurfaceDry",
+                0.65f,
+                0.50f);
+            var dampMaterial = LoadOrCreatePhysicsMaterial(
+                DampSurfaceMaterialPath,
+                "SurfaceDamp",
+                0.25f,
+                0.18f);
+            var wetMaterial = LoadOrCreatePhysicsMaterial(
+                WetSurfaceMaterialPath,
+                "SurfaceWet",
+                0.06f,
+                0.04f);
+            var saturatedMaterial = LoadOrCreatePhysicsMaterial(
+                SaturatedSurfaceMaterialPath,
+                "SurfaceSaturated",
+                0.04f,
+                0.025f);
+            var agentMaterial = LoadOrCreatePhysicsMaterial(
+                AgentSurfaceMaterialPath,
+                "SurfaceAgent",
+                0.10f,
+                0.06f);
+
+            var materialSet = LoadOrCreateAsset<SurfaceMaterialSet>(
+                SurfaceMaterialSetPath);
+            materialSet.Configure(
+                dryMaterial,
+                dampMaterial,
+                wetMaterial,
+                saturatedMaterial,
+                agentMaterial);
+            EditorUtility.SetDirty(materialSet);
+
+            var surfaceProfile = LoadOrCreateAsset<SurfaceProfile>(
+                SurfaceProfilePath);
+            surfaceProfile.Configure(
+                materialSet,
+                waterAbsorption: 1f,
+                foamAbsorption: 0.75f,
+                agentAbsorption: 0.6f,
+                unknownAbsorption: 0f,
+                maxDosePerTick: 0.25f,
+                evaporationRate: 0.01f,
+                drainRate: 0.015f,
+                tickDivisor: 3,
+                replicationThreshold: 0.02f,
+                tileWarningThreshold: 2f,
+                startingWetness: 0f,
+                restoreMaterialOnDisable: true,
+                enableContactModification: false,
+                version: 1);
+            EditorUtility.SetDirty(surfaceProfile);
+
+            var hoseProfile = LoadOrCreateAsset<HoseProfile>(HoseProfilePath);
+            CreateWetSurfaceHarnessPrefab(surfaceProfile, hoseProfile);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log(
+                "[HARNESS_STEP4] Created materials, profile, and prefab: " +
+                $"{SurfaceMaterialSetPath}, {SurfaceProfilePath}, " +
+                $"{SurfaceHarnessPrefabPath}");
+        }
+
         private static BoneDriveProfile LoadOrCreateProfile(
             string path,
             float frequency,
@@ -103,6 +195,29 @@ namespace FireCoop.Editor
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;
+        }
+
+        private static PhysicsMaterial LoadOrCreatePhysicsMaterial(
+            string path,
+            string materialName,
+            float staticFriction,
+            float dynamicFriction)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (material == null)
+            {
+                material = new PhysicsMaterial(materialName);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.name = materialName;
+            material.staticFriction = staticFriction;
+            material.dynamicFriction = dynamicFriction;
+            material.bounciness = 0f;
+            material.frictionCombine = PhysicsMaterialCombine.Multiply;
+            material.bounceCombine = PhysicsMaterialCombine.Minimum;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void CreateWorldPrefab()
@@ -447,6 +562,256 @@ namespace FireCoop.Editor
             {
                 UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        private static void CreateWetSurfaceHarnessPrefab(
+            SurfaceProfile surfaceProfile,
+            HoseProfile hoseProfile)
+        {
+            var root = new GameObject("WetSurfaceHarness");
+            root.SetActive(false);
+            try
+            {
+                var coordinator = root.AddComponent<PhysicsTickCoordinator>();
+                coordinator.SetSimulationAuthority(true);
+                var forceQueue = root.AddComponent<PhysicsForceQueue>();
+                forceQueue.Initialize(coordinator, 128);
+                var diagnostics = root.AddComponent<PhysicsDiagnosticsHub>();
+                var receiverRegistry = root.AddComponent<FluidReceiverRegistry>();
+                receiverRegistry.ConfigureDiagnostics(diagnostics);
+                var surfaceScheduler = root.AddComponent<SurfaceUpdateScheduler>();
+                surfaceScheduler.Configure(coordinator, diagnostics, 4510);
+
+                CreateWetSurfaceHarnessNozzle(
+                    root.transform,
+                    hoseProfile,
+                    receiverRegistry,
+                    coordinator,
+                    forceQueue,
+                    diagnostics);
+                var surfaces = CreateWetSurfaceTileGrid(
+                    root.transform,
+                    surfaceProfile,
+                    surfaceScheduler,
+                    receiverRegistry,
+                    diagnostics);
+                var surfaceSafety = root.AddComponent<SurfaceSafetyMonitor>();
+                surfaceSafety.Configure(
+                    surfaces,
+                    coordinator,
+                    diagnostics,
+                    4511,
+                    60,
+                    4,
+                    2);
+                CreateSurfaceSlideLanes(root.transform, surfaceProfile.MaterialSet);
+
+                var validation = SurfaceFrictionValidator.ValidateSurfaces(surfaces);
+                var errors = validation.Issues
+                    .Where(issue => issue.Severity == SurfaceValidationSeverity.Error)
+                    .Select(issue => $"{issue.Code}: {issue.Message}")
+                    .ToArray();
+                if (errors.Length > 0)
+                {
+                    throw new InvalidOperationException(
+                        "Generated Step 4 prefab did not validate:\n" +
+                        string.Join("\n", errors));
+                }
+
+                root.SetActive(true);
+                PrefabUtility.SaveAsPrefabAsset(root, SurfaceHarnessPrefabPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void CreateWetSurfaceHarnessNozzle(
+            Transform parent,
+            HoseProfile hoseProfile,
+            FluidReceiverRegistry receiverRegistry,
+            PhysicsTickCoordinator coordinator,
+            PhysicsForceQueue forceQueue,
+            PhysicsDiagnosticsHub diagnostics)
+        {
+            var nozzleObject = new GameObject("FreeWetLabNozzle");
+            nozzleObject.transform.SetParent(parent, false);
+            nozzleObject.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+            var collider = nozzleObject.AddComponent<BoxCollider>();
+            collider.size = new Vector3(0.25f, 0.2f, 0.8f);
+            var body = nozzleObject.AddComponent<Rigidbody>();
+            body.mass = 2f;
+            body.useGravity = false;
+            body.linearDamping = 0.5f;
+            body.angularDamping = 1.5f;
+            body.maxAngularVelocity = 30f;
+            body.solverIterations = 16;
+            body.solverVelocityIterations = 8;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+            var outlet = CreateChild("Outlet", nozzleObject.transform);
+            outlet.localPosition = new Vector3(0f, 0f, 0.5f);
+            outlet.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            var pressure = nozzleObject.AddComponent<HosePressureController>();
+            pressure.Configure(
+                hoseProfile,
+                coordinator,
+                diagnostics,
+                HoseConnectionState.Connected,
+                4520);
+            var nozzle = nozzleObject.AddComponent<HoseNozzle>();
+            nozzle.Configure(
+                4501UL,
+                body,
+                outlet,
+                pressure,
+                null,
+                diagnostics,
+                forceQueue,
+                coordinator,
+                14501,
+                24501,
+                4521);
+            var recoil = nozzleObject.AddComponent<HoseNozzleRecoil>();
+            recoil.Configure(nozzle, hoseProfile, coordinator, diagnostics, 4522);
+            var caster = nozzleObject.AddComponent<FluidJetGameplayCaster>();
+            caster.Configure(
+                nozzle,
+                hoseProfile,
+                receiverRegistry,
+                coordinator,
+                diagnostics,
+                FluidType.Water,
+                4523);
+            var line = nozzleObject.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.startWidth = 0.03f;
+            line.endWidth = 0.01f;
+            line.enabled = false;
+            var vfx = nozzleObject.AddComponent<FluidJetVfxPresenter>();
+            vfx.Configure(caster, line);
+            var safety = nozzleObject.AddComponent<HoseSafetyMonitor>();
+            safety.Configure(
+                pressure,
+                nozzle,
+                recoil,
+                null,
+                forceQueue,
+                coordinator,
+                diagnostics,
+                4524);
+        }
+
+        private static WettableSurface[] CreateWetSurfaceTileGrid(
+            Transform parent,
+            SurfaceProfile profile,
+            SurfaceUpdateScheduler scheduler,
+            FluidReceiverRegistry receiverRegistry,
+            PhysicsDiagnosticsHub diagnostics)
+        {
+            const int columns = 4;
+            const int rows = 2;
+            const float tileSize = 1f;
+            var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visual.name = "SeamlessWetFloorVisual";
+            visual.transform.SetParent(parent, false);
+            visual.transform.localPosition = new Vector3(0f, -0.05f, 4f);
+            visual.transform.localScale = new Vector3(
+                columns * tileSize,
+                0.1f,
+                rows * tileSize);
+            UnityEngine.Object.DestroyImmediate(visual.GetComponent<Collider>());
+
+            var tileRoot = CreateChild("WettableColliderTiles_1m", parent);
+            var surfaces = new WettableSurface[columns * rows];
+            for (var row = 0; row < rows; row++)
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    var index = row * columns + column;
+                    var tile = new GameObject($"WetTile_{index + 1:000}");
+                    tile.transform.SetParent(tileRoot, false);
+                    tile.transform.localPosition = new Vector3(
+                        (column - (columns - 1) * 0.5f) * tileSize,
+                        -0.05f,
+                        4f + (row - (rows - 1) * 0.5f) * tileSize);
+                    var tileCollider = tile.AddComponent<BoxCollider>();
+                    tileCollider.size = new Vector3(tileSize, 0.1f, tileSize);
+                    tileCollider.sharedMaterial = profile.MaterialSet.DryMaterial;
+                    var surface = tile.AddComponent<WettableSurface>();
+                    surface.Configure(
+                        4601UL + (ulong)index,
+                        tileCollider,
+                        profile,
+                        scheduler,
+                        diagnostics);
+                    var binding = tile.AddComponent<FluidReceiverBinding>();
+                    binding.Configure(
+                        surface,
+                        new Collider[] { tileCollider },
+                        new[] { index + 1 },
+                        receiverRegistry);
+                    surfaces[index] = surface;
+                }
+            }
+
+            return surfaces;
+        }
+
+        private static void CreateSurfaceSlideLanes(
+            Transform parent,
+            SurfaceMaterialSet materialSet)
+        {
+            var laneRoot = CreateChild("DryDampWetSlideRamps", parent);
+            CreateSurfaceSlideLane(
+                laneRoot,
+                "DrySlideRamp",
+                -3f,
+                materialSet.DryMaterial,
+                materialSet.AgentMaterial);
+            CreateSurfaceSlideLane(
+                laneRoot,
+                "DampSlideRamp",
+                0f,
+                materialSet.DampMaterial,
+                materialSet.AgentMaterial);
+            CreateSurfaceSlideLane(
+                laneRoot,
+                "WetSlideRamp",
+                3f,
+                materialSet.WetMaterial,
+                materialSet.AgentMaterial);
+        }
+
+        private static void CreateSurfaceSlideLane(
+            Transform parent,
+            string name,
+            float x,
+            PhysicsMaterial surfaceMaterial,
+            PhysicsMaterial contactMaterial)
+        {
+            var ramp = new GameObject(name);
+            ramp.transform.SetParent(parent, false);
+            ramp.transform.localPosition = new Vector3(x, 0.35f, 8f);
+            ramp.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+            var rampCollider = ramp.AddComponent<BoxCollider>();
+            rampCollider.size = new Vector3(2f, 0.2f, 6f);
+            rampCollider.sharedMaterial = surfaceMaterial;
+
+            var prop = new GameObject(name + "_Prop");
+            prop.transform.SetParent(parent, false);
+            prop.transform.localPosition = new Vector3(x, 1f, 6f);
+            var propCollider = prop.AddComponent<BoxCollider>();
+            propCollider.size = Vector3.one * 0.5f;
+            propCollider.sharedMaterial = contactMaterial;
+            var body = prop.AddComponent<Rigidbody>();
+            body.mass = 1f;
+            body.useGravity = true;
+            body.linearDamping = 0f;
+            body.angularDamping = 0f;
+            body.isKinematic = false;
+            body.constraints = RigidbodyConstraints.FreezeRotation;
         }
 
         private static HoseChainController CreateOptionalHoseChain(

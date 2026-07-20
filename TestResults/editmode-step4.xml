@@ -1,0 +1,554 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="82" result="Passed" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.1171636">
+  <test-suite type="TestSuite" id="1000" name="firefighter_physics_engineering_harness_v1" fullname="firefighter_physics_engineering_harness_v1" runstate="Runnable" testcasecount="82" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.117164" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1094" name="FireCoop.Tests.EditMode.dll" fullname="/Users/og/Documents/firefighter_physics_engineering_harness_v1/Library/ScriptAssemblies/FireCoop.Tests.EditMode.dll" runstate="Runnable" testcasecount="82" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.113577" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="72412" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1095" name="FireCoop" fullname="FireCoop" runstate="Runnable" testcasecount="82" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.113465" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1096" name="Tests" fullname="FireCoop.Tests" runstate="Runnable" testcasecount="82" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.113428" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1097" name="EditMode" fullname="FireCoop.Tests.EditMode" runstate="Runnable" testcasecount="82" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.113353" total="82" passed="82" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="GripEditModeTests" fullname="FireCoop.Tests.EditMode.GripEditModeTests" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.042269" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1008" name="AuthoredGripPoint_RejectsZeroSubtargetFallback" fullname="FireCoop.Tests.EditMode.GripEditModeTests.AuthoredGripPoint_RejectsZeroSubtargetFallback" methodname="AuthoredGripPoint_RejectsZeroSubtargetFallback" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="164603545" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.012368" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="CandidateSelection_IsDeterministicAndCollapsesDuplicateTargets" fullname="FireCoop.Tests.EditMode.GripEditModeTests.CandidateSelection_IsDeterministicAndCollapsesDuplicateTargets" methodname="CandidateSelection_IsDeterministicAndCollapsesDuplicateTargets" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="1324398492" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000744" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="CollisionIgnoreRegistry_ReferenceCountsAndReturnsToBaseline" fullname="FireCoop.Tests.EditMode.GripEditModeTests.CollisionIgnoreRegistry_ReferenceCountsAndReturnsToBaseline" methodname="CollisionIgnoreRegistry_ReferenceCountsAndReturnsToBaseline" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="498300724" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.002679" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="ConstraintAdapter_PrimarySecondaryAndReleaseUseFiniteProfiles" fullname="FireCoop.Tests.EditMode.GripEditModeTests.ConstraintAdapter_PrimarySecondaryAndReleaseUseFiniteProfiles" methodname="ConstraintAdapter_PrimarySecondaryAndReleaseUseFiniteProfiles" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="1829365284" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.005476" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="ConstraintAdapter_RejectsJointOwnedByAnotherRigidbody" fullname="FireCoop.Tests.EditMode.GripEditModeTests.ConstraintAdapter_RejectsJointOwnedByAnotherRigidbody" methodname="ConstraintAdapter_RejectsJointOwnedByAnotherRigidbody" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="207583984" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000450" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="GeneratedStep2Assets_HaveExpectedProfileAndPreAuthoredJoints" fullname="FireCoop.Tests.EditMode.GripEditModeTests.GeneratedStep2Assets_HaveExpectedProfileAndPreAuthoredJoints" methodname="GeneratedStep2Assets_HaveExpectedProfileAndPreAuthoredJoints" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="1902002016" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.003755" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="Scanner_BufferOverflowReportsAndFailsClosed" fullname="FireCoop.Tests.EditMode.GripEditModeTests.Scanner_BufferOverflowReportsAndFailsClosed" methodname="Scanner_BufferOverflowReportsAndFailsClosed" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="916530671" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.005067" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Grip:GRIP_SCAN_BUFFER_OVERFLOW] source=-1520 tick=1 capacity=1
+]]></output>
+              </test-case>
+              <test-case id="1012" name="StaticTargets_ResolveToOneSharedConstraintGroup" fullname="FireCoop.Tests.EditMode.GripEditModeTests.StaticTargets_ResolveToOneSharedConstraintGroup" methodname="StaticTargets_ResolveToOneSharedConstraintGroup" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="520294994" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000171" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="StrengthModel_DrainsRecoversAndRequiresFourOverloadTicks" fullname="FireCoop.Tests.EditMode.GripEditModeTests.StrengthModel_DrainsRecoversAndRequiresFourOverloadTicks" methodname="StrengthModel_DrainsRecoversAndRequiresFourOverloadTicks" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="240434792" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000762" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="Validator_LineOfSightUsesObstacleMaskIndependentFromScanMask" fullname="FireCoop.Tests.EditMode.GripEditModeTests.Validator_LineOfSightUsesObstacleMaskIndependentFromScanMask" methodname="Validator_LineOfSightUsesObstacleMaskIndependentFromScanMask" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="1295382751" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.002433" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="Validator_RebuildsAuthoritativeCandidateAndRejectsLayerMismatch" fullname="FireCoop.Tests.EditMode.GripEditModeTests.Validator_RebuildsAuthoritativeCandidateAndRejectsLayerMismatch" methodname="Validator_RebuildsAuthoritativeCandidateAndRejectsLayerMismatch" classname="FireCoop.Tests.EditMode.GripEditModeTests" runstate="Runnable" seed="281611725" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001736" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1013" name="HoseEditModeTests" fullname="FireCoop.Tests.EditMode.HoseEditModeTests" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.025656" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1037" name="Chain_AuthorityLossMakesSegmentsKinematicUntilAuthorityReturns" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_AuthorityLossMakesSegmentsKinematicUntilAuthorityReturns" methodname="Chain_AuthorityLossMakesSegmentsKinematicUntilAuthorityReturns" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="2103825095" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.005672" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1036" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000762" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1030" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(4,4,True)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(4,4,True)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="118380764" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000175" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1031" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(6,6,True)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(6,6,True)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="413669163" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000026" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1032" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(8,8,True)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(8,8,True)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="501028757" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000023" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1033" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(3,3,False)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(3,3,False)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="819949661" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000020" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1034" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(9,8,False)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(9,8,False)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="380932669" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000022" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1035" name="Chain_SegmentCountMustBeWithinRangeAndMatchProfile(6,8,False)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Chain_SegmentCountMustBeWithinRangeAndMatchProfile(6,8,False)" methodname="Chain_SegmentCountMustBeWithinRangeAndMatchProfile" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1795226795" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000021" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1028" name="ForceQueue_RejectsSameRecoilSourceAcrossDifferentBodies" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.ForceQueue_RejectsSameRecoilSourceAcrossDifferentBodies" methodname="ForceQueue_RejectsSameRecoilSourceAcrossDifferentBodies" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="577482060" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001625" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1038" name="GeneratedStep3Assets_HaveStandaloneNozzleReceiverAndOptionalChainConnections" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.GeneratedStep3Assets_HaveStandaloneNozzleReceiverAndOptionalChainConnections" methodname="GeneratedStep3Assets_HaveStandaloneNozzleReceiverAndOptionalChainConnections" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1879553726" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.009916" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="Pressure_AuthorityLossPerformsOneCleanupAndBlocksFurtherMutation" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_AuthorityLossPerformsOneCleanupAndBlocksFurtherMutation" methodname="Pressure_AuthorityLossPerformsOneCleanupAndBlocksFurtherMutation" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1671294650" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000896" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="Pressure_ClampsFiniteCommandsAndRejectsNonFiniteCommands" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_ClampsFiniteCommandsAndRejectsNonFiniteCommands" methodname="Pressure_ClampsFiniteCommandsAndRejectsNonFiniteCommands" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="304259061" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000230" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="Pressure_DisconnectZerosTargetAndDecaysCurrentPressure" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_DisconnectZerosTargetAndDecaysCurrentPressure" methodname="Pressure_DisconnectZerosTargetAndDecaysCurrentPressure" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="563833265" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="Pressure_EventIsThrottledAndDoesNotRepeatAtSteadyState" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_EventIsThrottledAndDoesNotRepeatAtSteadyState" methodname="Pressure_EventIsThrottledAndDoesNotRepeatAtSteadyState" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="777295357" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000356" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1018" name="Pressure_PartialTargetsSettleExactly" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_PartialTargetsSettleExactly" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000574" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1015" name="Pressure_PartialTargetsSettleExactly(0.25f)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_PartialTargetsSettleExactly(0.25f)" methodname="Pressure_PartialTargetsSettleExactly" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="246394072" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000155" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1016" name="Pressure_PartialTargetsSettleExactly(0.5f)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_PartialTargetsSettleExactly(0.5f)" methodname="Pressure_PartialTargetsSettleExactly" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="349750086" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000057" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1017" name="Pressure_PartialTargetsSettleExactly(0.75f)" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_PartialTargetsSettleExactly(0.75f)" methodname="Pressure_PartialTargetsSettleExactly" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1490860038" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000057" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1014" name="Pressure_RiseAndFallUseTheirConfiguredRates" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_RiseAndFallUseTheirConfiguredRates" methodname="Pressure_RiseAndFallUseTheirConfiguredRates" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1333022096" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000162" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="Pressure_TimeoutZerosTargetAndUsesFallRate" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Pressure_TimeoutZerosTargetAndUsesFallRate" methodname="Pressure_TimeoutZerosTargetAndUsesFallRate" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1911831709" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000173" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="Profile_RecoilCurveAndInvalidConfigurationAreBounded" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Profile_RecoilCurveAndInvalidConfigurationAreBounded" methodname="Profile_RecoilCurveAndInvalidConfigurationAreBounded" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="780168685" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000559" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="Recoil_UsesOppositeOutletDirectionCurveCapAndApplicationPoint" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Recoil_UsesOppositeOutletDirectionCurveCapAndApplicationPoint" methodname="Recoil_UsesOppositeOutletDirectionCurveCapAndApplicationPoint" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1954490223" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.002505" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="TickCoordinator_SelfUnregisterDuringTickDoesNotSkipNextTickable" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.TickCoordinator_SelfUnregisterDuringTickDoesNotSkipNextTickable" methodname="TickCoordinator_SelfUnregisterDuringTickDoesNotSkipNextTickable" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="1360014083" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000255" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="Wobble_DoesNotAdvanceUnityRandomState" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Wobble_DoesNotAdvanceUnityRandomState" methodname="Wobble_DoesNotAdvanceUnityRandomState" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="307187164" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000232" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="Wobble_IsRepeatableSeededContinuousAndAmplitudeBounded" fullname="FireCoop.Tests.EditMode.HoseEditModeTests.Wobble_IsRepeatableSeededContinuousAndAmplitudeBounded" methodname="Wobble_IsRepeatableSeededContinuousAndAmplitudeBounded" classname="FireCoop.Tests.EditMode.HoseEditModeTests" runstate="Runnable" seed="337946661" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000293" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1039" name="JointSpaceAndModeTests" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.002492" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1046" name="ArbitraryAxes_AreAcceptedWhenFiniteAndNonCollinear" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ArbitraryAxes_AreAcceptedWhenFiniteAndNonCollinear" methodname="ArbitraryAxes_AreAcceptedWhenFiniteAndNonCollinear" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="447262798" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000742" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1040" name="BindRotation_ProducesIdentityEquivalentTarget" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.BindRotation_ProducesIdentityEquivalentTarget" methodname="BindRotation_ProducesIdentityEquivalentTarget" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="1943056129" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000141" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="InvalidQuaternionAndAxes_AreRejected" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.InvalidQuaternionAndAxes_AreRejected" methodname="InvalidQuaternionAndAxes_AreRejected" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="996145599" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000087" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="LimpToActive_RampsThroughRecovering" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.LimpToActive_RampsThroughRecovering" methodname="LimpToActive_RampsThroughRecovering" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="71555915" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000234" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1048" name="MuscleMath_UsesNaturalFrequencyAndDampingRatio" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.MuscleMath_UsesNaturalFrequencyAndDampingRatio" methodname="MuscleMath_UsesNaturalFrequencyAndDampingRatio" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="1483873044" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000080" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="ParentWorldRotation_DoesNotChangeLocalJointConversion" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ParentWorldRotation_DoesNotChangeLocalJointConversion" methodname="ParentWorldRotation_DoesNotChangeLocalJointConversion" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="307245505" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000295" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1044" name="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000379" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1041" name="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(1.0f,0.0f,0.0f)" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(1.0f,0.0f,0.0f)" methodname="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="1622975344" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000204" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1042" name="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(0.0f,1.0f,0.0f)" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(0.0f,1.0f,0.0f)" methodname="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="2116441096" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000017" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1043" name="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(0.0f,0.0f,1.0f)" fullname="FireCoop.Tests.EditMode.JointSpaceAndModeTests.ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError(0.0f,0.0f,1.0f)" methodname="ThirtyDegreeLocalRotation_ProducesThirtyDegreeDriveError" classname="FireCoop.Tests.EditMode.JointSpaceAndModeTests" runstate="Runnable" seed="225075504" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000016" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+            <test-suite type="TestFixture" id="1050" name="PhysicsForceQueueTests" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.004147" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="DeduplicatesSourceTickBodyAndCommandKey" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests.DeduplicatesSourceTickBodyAndCommandKey" methodname="DeduplicatesSourceTickBodyAndCommandKey" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" seed="1452900806" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001255" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="RecoilRejectsStaleAndFutureTicksBeforeSourceDeduplication" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests.RecoilRejectsStaleAndFutureTicksBeforeSourceDeduplication" methodname="RecoilRejectsStaleAndFutureTicksBeforeSourceDeduplication" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" seed="555290637" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1052" name="RejectsNonFiniteForceAndMagnitudeCapViolation" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests.RejectsNonFiniteForceAndMagnitudeCapViolation" methodname="RejectsNonFiniteForceAndMagnitudeCapViolation" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" seed="502529930" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001396" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="RejectsRequestsWithoutAuthority" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests.RejectsRequestsWithoutAuthority" methodname="RejectsRequestsWithoutAuthority" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" seed="719721967" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000192" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1053" name="RejectsUnknownBodyAndStaleTick" fullname="FireCoop.Tests.EditMode.PhysicsForceQueueTests.RejectsUnknownBodyAndStaleTick" methodname="RejectsUnknownBodyAndStaleTick" classname="FireCoop.Tests.EditMode.PhysicsForceQueueTests" runstate="Runnable" seed="872936422" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000128" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1056" name="RagdollValidationTests" fullname="FireCoop.Tests.EditMode.RagdollValidationTests" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.013686" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1058" name="DuplicateBody_IsRejected" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.DuplicateBody_IsRejected" methodname="DuplicateBody_IsRejected" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="311746483" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001276" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1062" name="DuplicateJoint_IsRejected" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.DuplicateJoint_IsRejected" methodname="DuplicateJoint_IsRejected" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="553388343" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000276" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1067" name="GeneratedStep1PrefabsAndProfiles_AreLinkedAndValid" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.GeneratedStep1PrefabsAndProfiles_AreLinkedAndValid" methodname="GeneratedStep1PrefabsAndProfiles_AreLinkedAndValid" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="405146147" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.006628" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1061" name="NullChildJoint_IsRejected" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.NullChildJoint_IsRejected" methodname="NullChildJoint_IsRejected" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="1191208525" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000282" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="NullTarget_IsRejected" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.NullTarget_IsRejected" methodname="NullTarget_IsRejected" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="1068716" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001509" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="ParentCycle_IsRejected" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ParentCycle_IsRejected" methodname="ParentCycle_IsRejected" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="306075360" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000243" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="ValidatorReportsConcaveDynamicMesh" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ValidatorReportsConcaveDynamicMesh" methodname="ValidatorReportsConcaveDynamicMesh" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="1045156219" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001299" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="ValidatorReportsMassRatioAndTinyLimit" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ValidatorReportsMassRatioAndTinyLimit" methodname="ValidatorReportsMassRatioAndTinyLimit" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="783089941" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000578" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1066" name="ValidatorReportsMassRatioWarning" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ValidatorReportsMassRatioWarning" methodname="ValidatorReportsMassRatioWarning" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="617089870" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000311" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1063" name="ValidatorReportsNonUnitScale" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ValidatorReportsNonUnitScale" methodname="ValidatorReportsNonUnitScale" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="1689459169" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000179" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1065" name="ValidatorReportsTargetRigCollider" fullname="FireCoop.Tests.EditMode.RagdollValidationTests.ValidatorReportsTargetRigCollider" methodname="ValidatorReportsTargetRigCollider" classname="FireCoop.Tests.EditMode.RagdollValidationTests" runstate="Runnable" seed="115982968" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000168" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1068" name="SurfaceEditModeTests" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.024360" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1084" name="ContactModificationExtension_IsExplicitlyUnsupportedAndRequiresFallback" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.ContactModificationExtension_IsExplicitlyUnsupportedAndRequiresFallback" methodname="ContactModificationExtension_IsExplicitlyUnsupportedAndRequiresFallback" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="999372185" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000104" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1078" name="Decay_CrossesEachReverseThreshold" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Decay_CrossesEachReverseThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001125" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1075" name="Decay_CrossesEachReverseThreshold(0.9f,0.09f,Saturated,Wet)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Decay_CrossesEachReverseThreshold(0.9f,0.09f,Saturated,Wet)" methodname="Decay_CrossesEachReverseThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="20581986" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000740" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1076" name="Decay_CrossesEachReverseThreshold(0.55f,0.08f,Wet,Damp)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Decay_CrossesEachReverseThreshold(0.55f,0.08f,Wet,Damp)" methodname="Decay_CrossesEachReverseThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="69955234" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000043" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1077" name="Decay_CrossesEachReverseThreshold(0.15f,0.06f,Damp,Dry)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Decay_CrossesEachReverseThreshold(0.15f,0.06f,Damp,Dry)" methodname="Decay_CrossesEachReverseThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1700309199" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000027" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1070" name="Decay_UsesFixedDeltaAndClampsAtZero" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Decay_UsesFixedDeltaAndClampsAtZero" methodname="Decay_UsesFixedDeltaAndClampsAtZero" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1506741137" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000303" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1082" name="DiscreteMaterialStrategy_RestoreOriginalIsIdempotent" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.DiscreteMaterialStrategy_RestoreOriginalIsIdempotent" methodname="DiscreteMaterialStrategy_RestoreOriginalIsIdempotent" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1787331549" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.001427" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1081" name="DiscreteMaterialStrategy_UnchangedStateDoesNotReassignOrMutateAssets" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.DiscreteMaterialStrategy_UnchangedStateDoesNotReassignOrMutateAssets" methodname="DiscreteMaterialStrategy_UnchangedStateDoesNotReassignOrMutateAssets" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1509636174" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000446" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1083" name="DiscreteMaterialStrategy_UnexpectedMaterialMustMatchCurrentStateExactly" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.DiscreteMaterialStrategy_UnexpectedMaterialMustMatchCurrentStateExactly" methodname="DiscreteMaterialStrategy_UnexpectedMaterialMustMatchCurrentStateExactly" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="144736129" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000143" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1069" name="Dose_AppliesAbsorptionCombinedTickCapAndUnitClamp" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Dose_AppliesAbsorptionCombinedTickCapAndUnitClamp" methodname="Dose_AppliesAbsorptionCombinedTickCapAndUnitClamp" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1901282131" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000396" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1074" name="Dose_CrossesEachForwardThreshold" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Dose_CrossesEachForwardThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000665" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1071" name="Dose_CrossesEachForwardThreshold(0.14f,0.01f,Dry,Damp)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Dose_CrossesEachForwardThreshold(0.14f,0.01f,Dry,Damp)" methodname="Dose_CrossesEachForwardThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="2065924385" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000191" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1072" name="Dose_CrossesEachForwardThreshold(0.54f,0.01f,Damp,Wet)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Dose_CrossesEachForwardThreshold(0.54f,0.01f,Damp,Wet)" methodname="Dose_CrossesEachForwardThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1842453823" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000041" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1073" name="Dose_CrossesEachForwardThreshold(0.89f,0.01f,Wet,Saturated)" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Dose_CrossesEachForwardThreshold(0.89f,0.01f,Wet,Saturated)" methodname="Dose_CrossesEachForwardThreshold" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1512356232" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000028" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1093" name="GeneratedSurfaceAssetsAndPrefab_ArePersistentCompleteAndValid" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.GeneratedSurfaceAssetsAndPrefab_ArePersistentCompleteAndValid" methodname="GeneratedSurfaceAssetsAndPrefab_ArePersistentCompleteAndValid" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="2079381158" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.005195" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1079" name="Hysteresis_OscillatingAroundForwardBoundaryOneHundredTimes_DoesNotThrash" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Hysteresis_OscillatingAroundForwardBoundaryOneHundredTimes_DoesNotThrash" methodname="Hysteresis_OscillatingAroundForwardBoundaryOneHundredTimes_DoesNotThrash" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="2104151067" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000148" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1091" name="LowAbsorption_MultipleEmittersAcrossDivisor_DoesNotLoseDose" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.LowAbsorption_MultipleEmittersAcrossDivisor_DoesNotLoseDose" methodname="LowAbsorption_MultipleEmittersAcrossDivisor_DoesNotLoseDose" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1425990003" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.002495" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1080" name="NonFiniteDoseAndDelta_AreRejectedWithoutMutation" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.NonFiniteDoseAndDelta_AreRejectedWithoutMutation" methodname="NonFiniteDoseAndDelta_AreRejectedWithoutMutation" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="408455230" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000153" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1086" name="Scheduler_AppliesAccumulatedDoseOnlyOnConfiguredDivisor" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Scheduler_AppliesAccumulatedDoseOnlyOnConfiguredDivisor" methodname="Scheduler_AppliesAccumulatedDoseOnlyOnConfiguredDivisor" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1846148885" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000236" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1090" name="Scheduler_ReconfigureDuringTick_IsRejectedWithoutIdOrOrderMutation" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Scheduler_ReconfigureDuringTick_IsRejectedWithoutIdOrOrderMutation" methodname="Scheduler_ReconfigureDuringTick_IsRejectedWithoutIdOrOrderMutation" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="5599326" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000404" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1087" name="Scheduler_SortsStableIdsAndRejectsDuplicate" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Scheduler_SortsStableIdsAndRejectsDuplicate" methodname="Scheduler_SortsStableIdsAndRejectsDuplicate" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1429055255" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000809" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1089" name="Scheduler_SurfaceUnregisteredDuringEarlierTelemetry_IsDeferredAndSkippedSafely" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Scheduler_SurfaceUnregisteredDuringEarlierTelemetry_IsDeferredAndSkippedSafely" methodname="Scheduler_SurfaceUnregisteredDuringEarlierTelemetry_IsDeferredAndSkippedSafely" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="406228187" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000367" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1088" name="Surface_RejectsStableIdOrColliderReconfigureAfterInitialization" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Surface_RejectsStableIdOrColliderReconfigureAfterInitialization" methodname="Surface_RejectsStableIdOrColliderReconfigureAfterInitialization" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="93322525" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000208" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1092" name="TileAuthoring_CreatesUniqueOneMeterTilesAndPreventsDuplicateCreation" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.TileAuthoring_CreatesUniqueOneMeterTilesAndPreventsDuplicateCreation" methodname="TileAuthoring_CreatesUniqueOneMeterTilesAndPreventsDuplicateCreation" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1781966417" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.008291" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1085" name="Validator_ReportsMaximumCombineBouncinessAndLargeCollider" fullname="FireCoop.Tests.EditMode.SurfaceEditModeTests.Validator_ReportsMaximumCombineBouncinessAndLargeCollider" methodname="Validator_ReportsMaximumCombineBouncinessAndLargeCollider" classname="FireCoop.Tests.EditMode.SurfaceEditModeTests" runstate="Runnable" seed="1031896216" result="Passed" start-time="2026-07-20 07:01:12Z" end-time="2026-07-20 07:01:12Z" duration="0.000271" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: /Users/og/Documents/firefighter_physics_engineering_harness_v1/TestResults/editmode-step4.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

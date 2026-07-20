@@ -1,0 +1,17 @@
+{
+  "name": "FireCoop.Surface",
+  "rootNamespace": "FireCoop.Surface",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

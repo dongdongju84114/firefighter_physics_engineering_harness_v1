@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3565911c2da024d58811edffaf5e2e1e, type: 3}
+  m_Name: DefaultSurfaceMaterialSet
+  m_EditorClassIdentifier: FireCoop.Surface::FireCoop.Surface.SurfaceMaterialSet
+  dryMaterial: {fileID: 13400000, guid: 149594934deca437a928f4ec7993e5ed, type: 2}
+  dampMaterial: {fileID: 13400000, guid: bede05b0bfb464ac997734fab7742b36, type: 2}
+  wetMaterial: {fileID: 13400000, guid: f7d27bfed146347e2984ccdfd02d0caf, type: 2}
+  saturatedMaterial: {fileID: 13400000, guid: 5083b29e28b6e4daaa848cfde8107bcc, type: 2}
+  agentMaterial: {fileID: 13400000, guid: 1f5ab739055e74be2800f29085e87b4f, type: 2}

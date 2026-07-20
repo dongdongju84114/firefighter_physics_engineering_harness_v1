@@ -52,11 +52,37 @@ namespace FireCoop.Tests.EditMode
         [Test]
         public void RejectsNonFiniteForceAndMagnitudeCapViolation()
         {
-            var nonFinite = CreateRequest(new Vector3(float.NaN, 0f, 0f), 10f, 1);
-            var aboveCap = CreateRequest(Vector3.right * 11f, 10f, 2);
+            var previousSimulationMode = UnityEngine.Physics.simulationMode;
+            try
+            {
+                UnityEngine.Physics.simulationMode = SimulationMode.Script;
+                var nonFinite = CreateRequest(
+                    new Vector3(float.NaN, 0f, 0f),
+                    10f,
+                    1);
+                var aboveCap = CreateRequest(Vector3.right * 11f, 10f, 2);
+                var floatingPointOvershoot = CreateRequest(
+                    Vector3.right * 10.000005f,
+                    10f,
+                    3);
 
-            Assert.That(queue.TryQueueForce(in nonFinite), Is.False);
-            Assert.That(queue.TryQueueForce(in aboveCap), Is.False);
+                Assert.That(queue.TryQueueForce(in nonFinite), Is.False);
+                Assert.That(queue.TryQueueForce(in aboveCap), Is.False);
+                Assert.That(queue.TryQueueForce(in floatingPointOvershoot), Is.True);
+                Assert.That(queue.PendingCount, Is.EqualTo(1));
+
+                var context = new PhysicsTickContext(
+                    authority.SimulationTick,
+                    1f / 60f,
+                    true);
+                queue.PhysicsTick(in context);
+                UnityEngine.Physics.Simulate(1f / 60f);
+                Assert.That(body.linearVelocity.magnitude, Is.LessThanOrEqualTo(10f));
+            }
+            finally
+            {
+                UnityEngine.Physics.simulationMode = previousSimulationMode;
+            }
         }
 
         [Test]

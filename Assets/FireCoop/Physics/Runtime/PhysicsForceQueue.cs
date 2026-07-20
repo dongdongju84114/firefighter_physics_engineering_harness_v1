@@ -83,6 +83,8 @@ namespace FireCoop.Physics
 
         private const uint MaximumRequestAgeTicks = 2;
         private const int DefaultCapacity = 128;
+        private const float MagnitudeCapRelativeTolerance = 0.000001f;
+        private const float MagnitudeCapAbsoluteTolerance = 0.000001f;
         private static PhysicsForceQueue instance;
 
         [SerializeField]
@@ -233,10 +235,44 @@ namespace FireCoop.Physics
             if (!PhysicsMath.IsFinite(request.Force) ||
                 !PhysicsMath.IsFinite(forceMagnitude) ||
                 !PhysicsMath.IsFinite(request.MagnitudeCap) ||
-                request.MagnitudeCap <= 0f ||
-                forceMagnitude > request.MagnitudeCap)
+                request.MagnitudeCap <= 0f)
             {
                 return false;
+            }
+
+            var acceptedRequest = request;
+            if (forceMagnitude > request.MagnitudeCap)
+            {
+                var tolerance = Mathf.Max(
+                    MagnitudeCapAbsoluteTolerance,
+                    request.MagnitudeCap * MagnitudeCapRelativeTolerance);
+                if (forceMagnitude > request.MagnitudeCap + tolerance)
+                {
+                    return false;
+                }
+
+                var clampedForce = request.Force *
+                    (request.MagnitudeCap / forceMagnitude);
+                acceptedRequest = request.HasWorldPoint
+                    ? new PhysicsForceRequest(
+                        request.BodyId,
+                        request.SourceId,
+                        request.Tick,
+                        request.ForceMode,
+                        request.Category,
+                        clampedForce,
+                        request.WorldPoint,
+                        request.MagnitudeCap,
+                        request.DeduplicationKey)
+                    : new PhysicsForceRequest(
+                        request.BodyId,
+                        request.SourceId,
+                        request.Tick,
+                        request.ForceMode,
+                        request.Category,
+                        clampedForce,
+                        request.MagnitudeCap,
+                        request.DeduplicationKey);
             }
 
             if (request.HasWorldPoint && !PhysicsMath.IsFinite(request.WorldPoint))
@@ -287,7 +323,7 @@ namespace FireCoop.Physics
                 }
             }
 
-            requests[requestCount++] = request;
+            requests[requestCount++] = acceptedRequest;
             if (request.Category == PhysicsForceCategory.Recoil)
             {
                 AcceptedRecoilRequestCount++;

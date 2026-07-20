@@ -6,26 +6,110 @@
 - 프로젝트: 독립 Unity 프로젝트 `/Users/og/Documents/firefighter_physics_engineering_harness_v1`
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
-- 실행 순서: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil
-- 최종 상태: **Step 1~3 누적 자동 검증 통과**
+- 실행 순서: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction
+- 최종 상태: **Step 1~4 누적 자동 검증 통과**
 - Step 1 SourceTree commit: `d684c5a` (`[Add] Step 1 Active Ragdoll 물리 기반 구현`)
 - Step 2 SourceTree commit: `0a58152` (`[Add] Step 2 Dual-Hand Grip 상호작용 구현`)
-- SourceTree 처리: Step 3 산출물은 이 문서를 포함한 별도 커밋으로 기록
-- 다음 상태: Step 4 Wet Surface 승격
+- Step 3 SourceTree commit: `ccf105a` (`[Add] Step 3 Hose Pressure 및 Recoil 구현`)
+- SourceTree 처리: Step 4 산출물은 이 문서를 포함한 별도 커밋으로 기록
+- 다음 상태: Step 5 승격
 
 이 저장소는 `/Users/og/opengallery`와 무관한 독립 Git/Unity 프로젝트다.
 
 ## 순차 승격 결과
 
-| 절차 | Step 1 | Step 2 | Step 3 | 근거 |
-|---|---|---|---|---|
-| Compile | PASS | PASS | PASS | Unity batch import/compile 종료 코드 0, C# error 0 |
-| EditMode | 24 / 24 | 35 / 35 누적 | 59 / 59 누적 | Step 3 신규 24개와 Step 1~2 회귀 35개 |
-| PlayMode | 7 / 7 | 25 / 25 누적 | 37 / 37 누적 | Step 3 신규 12개와 Step 1~2 회귀 25개 |
-| Managed GC counter | PASS | PASS | PASS | authoritative hose `RunSingleTick` 2,000회 managed allocation 0 B |
-| 구현된 직접 safety gate | PASS | PASS | PASS | 주기적 finite checkpoint, double recoil 0, 실제 non-authority PhysX pose mutation 0 |
-| profile/prefab | PASS | PASS | PASS | Step별 profile과 self-contained harness prefab 생성·직렬화 검증 |
-| SourceTree commit | `d684c5a` | `0a58152` | 이 커밋 | 단계별 결과물을 별도 SourceTree commit으로 기록 |
+| 절차 | Step 1 | Step 2 | Step 3 | Step 4 | 근거 |
+|---|---|---|---|---|---|
+| Compile | PASS | PASS | PASS | PASS | Unity batch import/compile 종료 코드 0, C# error 0 |
+| EditMode | 24 / 24 | 35 / 35 누적 | 59 / 59 누적 | 82 / 82 누적 | Step 4 신규 23개와 Step 1~3 회귀 59개 |
+| PlayMode | 7 / 7 | 25 / 25 누적 | 37 / 37 누적 | 44 / 44 누적 | Step 4 신규 7개와 Step 1~3 회귀 37개 |
+| Managed GC counter | PASS | PASS | PASS | PASS | surface coordinator/scheduler steady `RunSingleTick` 2,000회 managed allocation 0 B |
+| 구현된 직접 safety gate | PASS | PASS | PASS | PASS | finite checkpoint, material asset 불변, runtime material instance 증가 0 |
+| profile/prefab | PASS | PASS | PASS | PASS | Step별 profile과 self-contained harness prefab 생성·직렬화 검증 |
+| SourceTree commit | `d684c5a` | `0a58152` | `ccf105a` | 이 커밋 | 단계별 결과물을 별도 SourceTree commit으로 기록 |
+
+## Step 4 구현 범위
+
+`03_codex_micro_prompts.md`의 Step 4 범위만 추가했다.
+
+- `FireCoop.Core.Surface`: 젖음 상태, 복제 스냅샷, 표면 receiver와 마찰 전략 계약
+- `SurfaceWetnessModel`: 흡수·증발·상태 hysteresis와 유한값 방어
+- `WettableSurface`: stable ID 기반 receiver, 권한 tick 갱신, 복제 상태 적용, material 전환 전 사전 검증
+- `DiscreteMaterialFrictionStrategy`: 공유 `PhysicsMaterial` 4단계 전환, runtime material 생성과 asset mutation 금지
+- `ContactModifyFrictionStrategy`: worker-thread-safe immutable grid가 준비되지 않은 현재 단계에서는 명시적으로 비활성화하고 discrete 전략으로 fail-closed
+- `SurfaceUpdateScheduler`: registration ID 정렬, 권한 tick 업데이트, tick 도중 재구성 거절
+- `SurfaceSafetyMonitor`: non-finite·material mutation·공유 material instance 증가 진단
+- `WetSurfaceTileAuthoring`: 선택한 source collider를 1~2 m tile로 분할하고 receiver binding, stable ID, scheduler/registry 연결을 함께 생성
+- `SurfaceFrictionValidator`: profile/material/prefab의 persistent asset과 loaded scene 구성 검증
+
+Step 4 금지 범위인 새 networking package, Input System 직접 참조, 런타임 `new PhysicsMaterial`, worker-thread에서의 Unity object 접근은 추가하지 않았다.
+
+## SurfaceProfile 기본값
+
+| 항목 | 값 |
+|---|---:|
+| Dry → Damp / Wet / Saturated | `0.15 / 0.55 / 0.90` |
+| Saturated → Wet / Damp / Dry | `0.82 / 0.48 / 0.10` |
+| Dry static / dynamic friction | `0.65 / 0.50` |
+| Damp static / dynamic friction | `0.25 / 0.18` |
+| Wet static / dynamic friction | `0.06 / 0.04` |
+| Saturated static / dynamic friction | `0.04 / 0.025` |
+| Agent static / dynamic friction | `0.10 / 0.06` |
+| Friction combine / bounce combine | `Multiply / Minimum` |
+| Contact modification | 기본 `off` |
+
+## 생성한 Step 4 profile과 prefab
+
+- `Assets/FireCoop/Settings/DefaultSurfaceProfile.asset`
+- `Assets/FireCoop/Settings/DefaultSurfaceMaterialSet.asset`
+- `Assets/FireCoop/Surface/Materials/Surface*.physicMaterial`
+- `Assets/FireCoop/Prefabs/WetSurfaceHarness.prefab`
+
+`WetSurfaceHarness.prefab`에는 world singleton, hose nozzle/caster, 1 m wettable tile 8개와 receiver binding, safety monitor, dry/damp/wet 10° 수동 slide lane이 연결돼 있다. slide prop은 모두 같은 Agent contact material을 쓰는 dynamic Rigidbody이며 lane 차이는 표면 material에만 있다. 하네스 노즐의 pressure는 자동 입력 장치가 아니라 테스트 또는 실제 입력 adapter가 명령한다.
+
+### 실제 wet surface tile 연결 절차
+
+1. `FireCoop > Surface > Open Wet Surface Tile Authoring`을 연다.
+2. source `BoxCollider`, profile, scheduler, diagnostics, 선택적 registry를 지정한다.
+3. 기본 1~2 m tile 크기와 충돌하지 않는 stable ID 시작값을 지정한 뒤 생성한다.
+4. 생성기는 원본 renderer를 복제하지 않고 source collider를 비활성화하며, 각 tile에 collider, `WettableSurface`, `FluidReceiverBinding`을 연결한다.
+5. stable ID 중복 검사는 현재 로드된 scene/object 범위다. additive scene이나 unloaded prefab을 함께 운용할 때는 프로젝트 단위 ID manifest로 추가 검증한다.
+
+## Step 4 테스트 결과
+
+NUnit XML:
+
+- `TestResults/editmode-step4.xml`: 82 / 82 PASS
+- `TestResults/playmode-step4.xml`: 44 / 44 PASS
+
+Step 4 신규 테스트는 EditMode 23개, PlayMode 7개다.
+
+| 지표 | 결과 | gate |
+|---|---:|---:|
+| 4 hose × 200 tile actual PhysX soak | `36,000 tick`, finite checkpoint 60회 | 60 Hz 기준 10분 tick 수 |
+| soak surface scheduler managed allocation | `0 B / 2,000 tick` | `0 B` |
+| PhysicsMaterial instance ID set 증가 | `0` | `0` |
+| non-finite surface/nozzle state | `0` | `0` |
+| 30 paired slide dry mean | `0.2084 m` | 관측값 |
+| 30 paired slide damp mean | `0.5861 m` | dry보다 증가 |
+| 30 paired slide wet mean | `2.6511 m` | damp보다 증가 |
+| damp-dry / wet-damp paired 95% lower bound | `0.3641 / 1.9908 m` | 모두 `> 0` |
+
+slide seed는 `20260720`이고 생성된 기본 friction 수치를 그대로 사용했다. soak는 4개 caster가 각각 36,000회 dispatch하고 200개 surface를 실제 `Physics.Simulate`로 갱신했다. material ID set은 surface 생성 전, 생성 후, 매 600 tick, 종료 시점에 비교했다.
+
+자동 검증한 Step 4 시나리오:
+
+- profile threshold/hysteresis/finite validation, absorption과 evaporation, 작은 dose 누적
+- stable-ID ordered scheduling, tick 도중 재구성 거절, duplicate registration fail-closed
+- 공유 material asset 불변, material instance 증가 0, collider별 discrete state 전환
+- 복제 snapshot의 ID/tick/order/state-wetness 일관성과 material preflight 후 atomic 적용
+- scheduler 등록 실패 surface의 복제 적용 차단과 초기화 후 stable ID/collider identity 변경 거절
+- source collider settings 복사, renderer 비중복, tile receiver binding 생성, persistent asset 검증
+- dry/damp/wet 30회 paired slide 순서와 4-hose/200-tile 36,000 PhysX tick soak
+
+누적 회귀에서는 Step 3의 36,000-tick hose soak 직후 grip/recoil 조합에서 정규화 벡터의 부동소수점 오차가 force cap을 수 µN 초과해 정상 recoil을 거절하는 순서 의존 결함도 재현했다. `PhysicsForceQueue`가 상대 `1e-6` 이내의 오차만 수용한 뒤 cap으로 다시 clamp하도록 보강했으며, 재현 최소 조합 2 / 2와 최종 전체 PlayMode 44 / 44가 통과했다.
+
+수동 gate로 남긴 범위는 5/10/15/25° 전체 경사 suite, 실제 Active Ragdoll 발/몸통 collider, scene reload/additive scene stable-ID 전역 중복, 정지 시간·최대/평균 속도·회전량 계측, Unity Profiler/native allocation이다. 현재 자동 slide는 flat proxy collider의 상대 마찰 회귀이고 prefab의 10° lane은 눈검사용이다.
 
 ## Step 3 구현 범위
 
@@ -230,28 +314,41 @@ Step 3 누적 회귀에서 Step 1~2의 35개 EditMode와 25개 PlayMode 테스�
 
 - `Assets/FireCoop/Core/Runtime/GripContracts.cs`
 - `Assets/FireCoop/Core/Runtime/FluidContracts.cs`
+- `Assets/FireCoop/Core/Runtime/SurfaceContracts.cs`
 - `Assets/FireCoop/Core/Runtime/PhysicsContracts.cs`
 - `Assets/FireCoop/Interaction/Runtime/*`
 - `Assets/FireCoop/Hose/Runtime/*`
+- `Assets/FireCoop/Surface/Runtime/*`
 - `Assets/FireCoop/Physics/Runtime/PhysicsTickCoordinator.cs`
 - `Assets/FireCoop/Physics/Runtime/PhysicsForceQueue.cs`
 - `Assets/FireCoop/Editor/FireCoopProjectBootstrap.cs`
+- `Assets/FireCoop/Editor/SurfaceFrictionValidator.cs`
+- `Assets/FireCoop/Editor/WetSurfaceTileAuthoring.cs`
 - `Assets/FireCoop/Editor/FireCoop.Editor.asmdef`
 - `Assets/FireCoop/Settings/DefaultGripProfile.asset`
 - `Assets/FireCoop/Settings/DefaultHoseProfile.asset`
+- `Assets/FireCoop/Settings/DefaultSurfaceProfile.asset`
+- `Assets/FireCoop/Settings/DefaultSurfaceMaterialSet.asset`
+- `Assets/FireCoop/Surface/Materials/Surface*.physicMaterial`
 - `Assets/FireCoop/Prefabs/DualHandGripHarness.prefab`
 - `Assets/FireCoop/Prefabs/HoseNozzleHarness.prefab`
+- `Assets/FireCoop/Prefabs/WetSurfaceHarness.prefab`
 - `Assets/FireCoop/Tests/EditMode/GripEditModeTests.cs`
 - `Assets/FireCoop/Tests/EditMode/HoseEditModeTests.cs`
+- `Assets/FireCoop/Tests/EditMode/SurfaceEditModeTests.cs`
 - `Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs`
 - `Assets/FireCoop/Tests/PlayMode/HosePlayModeTests.cs`
+- `Assets/FireCoop/Tests/PlayMode/SurfacePlayModeTests.cs`
 - `Assets/FireCoop/Tests/*/FireCoop.Tests.*.asmdef`
 - `TestResults/README.md`
-- `TestResults/editmode-step3.xml`, `TestResults/playmode-step3.xml`
+- `TestResults/editmode-step4.xml`, `TestResults/playmode-step4.xml`
 - `05_harness_execution_results.md`
 
 ## Assumptions와 남은 위험
 
+- Step 4 contact modification 경로는 구현 계약만 두고 기본 비활성화했다. Unity physics worker thread에서 읽을 수 있는 unmanaged/immutable grid와 명확한 publish barrier가 마련되기 전까지 discrete material 전략이 production 경로다.
+- Step 4 stable ID uniqueness 검증은 현재 로드된 object 범위다. unloaded scene/prefab까지 포함한 전역 manifest 검증은 Step 5 이후 통합 authoring 단계에 남아 있다.
+- `SurfaceSafetyMonitor`의 material instance trend는 Editor/Development build에서 600 tick 간격으로 검사한다. Release Player의 native PhysX material allocation은 Unity Profiler로 별도 확인해야 한다.
 - 생성 prefab은 자동 acceptance용 독립 hand/target reference rig다. 실제 소방관 humanoid의 양팔·몸통 closed loop, Animator clip, 문틀/벽 끼임은 실제 character asset 연결 후 `PHYS_02_GripLab`에서 눈검사와 profiler 측정이 필요하다.
 - Step 3의 generic grip 통합은 kinematic hand anchor fixture다. 실제 Active Ragdoll 팔·몸통·stamina와 노즐을 함께 연결한 장시간 closed-loop 검증은 남아 있다.
 - 옵션 체인은 기본 profile에서 꺼져 있다. 4/6/8 구성 유효성, nozzle attachment 직렬화·anchor 정렬, snapshot/spline 분리와 authority kinematic 전환은 자동화했지만 enabled attachment telemetry 계측, 문턱·모서리·계단 주행과 anchor-error P95 `< 0.05 m`, severe `< 0.15 m / 3 tick` 실측은 아직 하지 않았다.

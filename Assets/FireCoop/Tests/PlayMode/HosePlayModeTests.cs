@@ -130,7 +130,15 @@ namespace FireCoop.Tests.PlayMode
                 Assert.That(
                     rig.Recoil.Telemetry.RecoilVector.magnitude,
                     Is.EqualTo(oneHandRecoilMagnitude).Within(0.0001f),
-                    "Grip count must not scale authoritative recoil.");
+                    "Grip count must not scale authoritative recoil. " +
+                    $"pressure={rig.Pressure.CurrentPressure01:F4}/" +
+                    $"{rig.Pressure.TargetPressure01:F4} " +
+                    $"recoilCount={rig.Recoil.RecoilApplicationCount} " +
+                    $"rejected={rig.Recoil.RejectedForceCount} " +
+                    $"accepted={twoHandScenario.ForceQueue.AcceptedRecoilRequestCount} " +
+                    $"duplicate={twoHandScenario.ForceQueue.DuplicateRecoilRejectCount} " +
+                    $"valid={rig.Nozzle.IsValidDynamic}/" +
+                    $"{rig.Nozzle.LastValidationCode}");
                 Assert.That(grip.IgnoreRegistry.ActivePairCount, Is.EqualTo(2));
 
                 var releaseStart = rig.Body.position;

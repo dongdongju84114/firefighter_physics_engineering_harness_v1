@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea6fac638bb7f404e96b29f268e91fdd, type: 3}
+  m_Name: DefaultSurfaceProfile
+  m_EditorClassIdentifier: FireCoop.Surface::FireCoop.Surface.SurfaceProfile
+  waterAbsorptionMultiplier: 1
+  foamAbsorptionMultiplier: 0.75
+  agentAbsorptionMultiplier: 0.6
+  unknownFluidAbsorptionMultiplier: 0
+  maximumDosePerTick: 0.25
+  evaporationRatePerSecond: 0.01
+  drainRatePerSecond: 0.015
+  dryToDampThreshold: 0.15
+  dampToWetThreshold: 0.55
+  wetToSaturatedThreshold: 0.9
+  saturatedToWetThreshold: 0.82
+  wetToDampThreshold: 0.48
+  dampToDryThreshold: 0.1
+  materialSet: {fileID: 11400000, guid: 4095c8aa5e9d14a2886aeb75944944e2, type: 2}
+  updateTickDivisor: 3
+  replicationDeltaThreshold: 0.02
+  tileSizeWarningThreshold: 2
+  initialWetness: 0
+  restoreOriginalOnDisable: 1
+  contactModificationEnabled: 0
+  profileVersion: 1

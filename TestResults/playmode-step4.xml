@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="44" result="Passed" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.2996724">
+  <test-suite type="TestSuite" id="1054" name="firefighter_physics_engineering_harness_v1" fullname="firefighter_physics_engineering_harness_v1" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.299672" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1049" name="FireCoop.Tests.PlayMode.dll" fullname="/Users/og/Documents/firefighter_physics_engineering_harness_v1/Library/ScriptAssemblies/FireCoop.Tests.PlayMode.dll" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.295987" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="70165" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1050" name="FireCoop" fullname="FireCoop" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.295736" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1051" name="Tests" fullname="FireCoop.Tests" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.295662" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1052" name="PlayMode" fullname="FireCoop.Tests.PlayMode" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:09Z" duration="13.295575" total="44" passed="44" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="ActiveRagdollPlayModeTests" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:02Z" duration="5.948526" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1006" name="CollisionMasses_FiveTwentyFiftyKilograms_RemainFinite" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.CollisionMasses_FiveTwentyFiftyKilograms_RemainFinite" methodname="CollisionMasses_FiveTwentyFiftyKilograms_RemainFinite" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="505680558" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:58:56Z" duration="0.159781" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="DropsImpulseAndTemporaryPinch_DoNotCreateNonFiniteState" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.DropsImpulseAndTemporaryPinch_DoNotCreateNonFiniteState" methodname="DropsImpulseAndTemporaryPinch_DoNotCreateNonFiniteState" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="1053182226" result="Passed" start-time="2026-07-20 06:58:56Z" end-time="2026-07-20 06:59:01Z" duration="4.245646" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP1] seed=20260720 repeatedDrops=180 maximumObservedAnchorError=0.013184
+]]></output>
+              </test-case>
+              <test-case id="1008" name="FiveMinuteSimulation_DoesNotLeakOrAllocateInPoseTick" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.FiveMinuteSimulation_DoesNotLeakOrAllocateInPoseTick" methodname="FiveMinuteSimulation_DoesNotLeakOrAllocateInPoseTick" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="806537104" result="Passed" start-time="2026-07-20 06:59:01Z" end-time="2026-07-20 06:59:02Z" duration="1.182826" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP1] seed=20260720 fixedTickManagedAllocationBytes=0
+]]></output>
+              </test-case>
+              <test-case id="1003" name="InitialYaw_AllCardinalDirections_TrackTheSamePose" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.InitialYaw_AllCardinalDirections_TrackTheSamePose" methodname="InitialYaw_AllCardinalDirections_TrackTheSamePose" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="1377009669" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.149762" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="NonAuthorityTicks_DoNotMutateBodiesOrJointDrive" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.NonAuthorityTicks_DoNotMutateBodiesOrJointDrive" methodname="NonAuthorityTicks_DoNotMutateBodiesOrJointDrive" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="2050612749" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.019455" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="StandingPose_ThirtySimulatedSeconds_MeetsStartingGates" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.StandingPose_ThirtySimulatedSeconds_MeetsStartingGates" methodname="StandingPose_ThirtySimulatedSeconds_MeetsStartingGates" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="1306983794" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.120006" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP1] seed=20260720 profile=DefaultRagdollTuning-v1 anchorP95=0.000019 anchorMax=0.000019 angularP95=0.0000
+]]></output>
+              </test-case>
+              <test-case id="1005" name="TargetPoseSpeeds_TrackWithoutQuaternionFlip" fullname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests.TargetPoseSpeeds_TrackWithoutQuaternionFlip" methodname="TargetPoseSpeeds_TrackWithoutQuaternionFlip" classname="FireCoop.Tests.PlayMode.ActiveRagdollPlayModeTests" runstate="Runnable" seed="988084004" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.065466" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1009" name="GripPlayModeTests" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:04Z" duration="1.728219" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1019" name="AuthorityHandoff_CleansBeforeFalseAndFalseTicksMutateNothing" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.AuthorityHandoff_CleansBeforeFalseAndFalseTicksMutateNothing" methodname="AuthorityHandoff_CleansBeforeFalseAndFalseTicksMutateNothing" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="320738302" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.014017" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="AuthorityHandoff_QuiescesIdleHandUntilAuthorityReturns" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.AuthorityHandoff_QuiescesIdleHandUntilAuthorityReturns" methodname="AuthorityHandoff_QuiescesIdleHandUntilAuthorityReturns" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1319140331" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.001614" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="CharacterRootDisable_CleansBothHandsAndCollisionIgnoreSynchronously" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.CharacterRootDisable_CleansBothHandsAndCollisionIgnoreSynchronously" methodname="CharacterRootDisable_CleansBothHandsAndCollisionIgnoreSynchronously" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="707898477" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.001097" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="CharacterRootDisable_ReleasesExclusiveLeaseSynchronously" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.CharacterRootDisable_ReleasesExclusiveLeaseSynchronously" methodname="CharacterRootDisable_ReleasesExclusiveLeaseSynchronously" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="400628815" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.001089" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="DedicatedJointMarkerRemoval_StillReleasesCapturedOwnedJoint" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.DedicatedJointMarkerRemoval_StillReleasesCapturedOwnedJoint" methodname="DedicatedJointMarkerRemoval_StillReleasesCapturedOwnedJoint" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="211321927" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000847" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="DualCoordinatorDisable_CleansAndRebindsControllersOnEnable" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.DualCoordinatorDisable_CleansAndRebindsControllersOnEnable" methodname="DualCoordinatorDisable_CleansAndRebindsControllersOnEnable" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="338640806" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.001005" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="GripEventSubscriberFailure_DoesNotInterruptStateTransaction" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.GripEventSubscriberFailure_DoesNotInterruptStateTransaction" methodname="GripEventSubscriberFailure_DoesNotInterruptStateTransaction" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="817483606" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.004893" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[InvalidOperationException: subscriber failure
+FireCoop.Tests.PlayMode.GripPlayModeTests+<>c.<GripEventSubscriberFailure_DoesNotInterruptStateTransaction>b__7_0 (FireCoop.Core.Interaction.GripEvent _) (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:235)
+FireCoop.Interaction.GrippableBody.NotifyGripEvent (FireCoop.Core.Interaction.GripEvent& gripEvent) (at Assets/FireCoop/Interaction/Runtime/GrippableBody.cs:428)
+UnityEngine.Debug:LogException(Exception, Object)
+FireCoop.Interaction.GrippableBody:NotifyGripEvent(GripEvent&) (at Assets/FireCoop/Interaction/Runtime/GrippableBody.cs:432)
+FireCoop.Interaction.HandGripController:NotifyTarget(GripState, GripState, GripReleaseReason, UInt32) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:934)
+FireCoop.Interaction.HandGripController:TryLatch(GripCandidate&, PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:708)
+FireCoop.Interaction.HandGripController:TickIdleOrCooldown(PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:632)
+FireCoop.Interaction.HandGripController:PhysicsTick(PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:369)
+FireCoop.Interaction.HandGripController:FireCoop.Core.Physics.IPhysicsTickable.PhysicsTick(PhysicsTickContext&)
+FireCoop.Physics.PhysicsTickCoordinator:RunSingleTick(Single) (at Assets/FireCoop/Physics/Runtime/PhysicsTickCoordinator.cs:329)
+FireCoop.Tests.PlayMode.GripScenario:Tick(Int32, Boolean) (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:735)
+FireCoop.Tests.PlayMode.<GripEventSubscriberFailure_DoesNotInterruptStateTransaction>d__7:MoveNext() (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+InvalidOperationException: subscriber failure
+FireCoop.Tests.PlayMode.GripPlayModeTests+<>c.<GripEventSubscriberFailure_DoesNotInterruptStateTransaction>b__7_0 (FireCoop.Core.Interaction.GripEvent _) (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:235)
+FireCoop.Interaction.GrippableBody.NotifyGripEvent (FireCoop.Core.Interaction.GripEvent& gripEvent) (at Assets/FireCoop/Interaction/Runtime/GrippableBody.cs:428)
+UnityEngine.Debug:LogException(Exception, Object)
+FireCoop.Interaction.GrippableBody:NotifyGripEvent(GripEvent&) (at Assets/FireCoop/Interaction/Runtime/GrippableBody.cs:432)
+FireCoop.Interaction.HandGripController:CompleteRelease(GripReleaseReason, UInt32, GripState, UInt64, UInt64) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:783)
+FireCoop.Interaction.HandGripController:ReleaseNow(GripReleaseReason, PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:735)
+FireCoop.Interaction.HandGripController:TickLatched(PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:497)
+FireCoop.Interaction.HandGripController:PhysicsTick(PhysicsTickContext&) (at Assets/FireCoop/Interaction/Runtime/HandGripController.cs:359)
+FireCoop.Interaction.HandGripController:FireCoop.Core.Physics.IPhysicsTickable.PhysicsTick(PhysicsTickContext&)
+FireCoop.Physics.PhysicsTickCoordinator:RunSingleTick(Single) (at Assets/FireCoop/Physics/Runtime/PhysicsTickCoordinator.cs:329)
+FireCoop.Tests.PlayMode.GripScenario:Tick(Int32, Boolean) (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:735)
+FireCoop.Tests.PlayMode.<GripEventSubscriberFailure_DoesNotInterruptStateTransaction>d__7:MoveNext() (at Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs:246)
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+]]></output>
+              </test-case>
+              <test-case id="1014" name="HeldColliderDisable_ReleasesWithoutDanglingRegistryState" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.HeldColliderDisable_ReleasesWithoutDanglingRegistryState" methodname="HeldColliderDisable_ReleasesWithoutDanglingRegistryState" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1314405532" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000840" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="IndependentLeftIntent_DeduplicatesAndReleasesWithinOneTick" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.IndependentLeftIntent_DeduplicatesAndReleasesWithinOneTick" methodname="IndependentLeftIntent_DeduplicatesAndReleasesWithinOneTick" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="63909430" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.002197" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="IndividualHandDestroy_CleansExclusiveLeaseAndIgnoreSynchronously" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.IndividualHandDestroy_CleansExclusiveLeaseAndIgnoreSynchronously" methodname="IndividualHandDestroy_CleansExclusiveLeaseAndIgnoreSynchronously" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1369897291" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000716" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="MissingDualRegistration_FailsClosedWithoutCreatingPrimary" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.MissingDualRegistration_FailsClosedWithoutCreatingPrimary" methodname="MissingDualRegistration_FailsClosedWithoutCreatingPrimary" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1969836788" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.001321" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Physics:GRIP_DUAL_COORDINATOR_REQUIRED] source=-3032 tick=1 value=0
+]]></output>
+              </test-case>
+              <test-case id="1023" name="NonLatchedResidualConstraint_HandoffAndDisableRecoverOwnedJoint" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.NonLatchedResidualConstraint_HandoffAndDisableRecoverOwnedJoint" methodname="NonLatchedResidualConstraint_HandoffAndDisableRecoverOwnedJoint" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="752346249" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000661" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="OneHundredGrabReleaseCycles_DoNotLeakComponentsOrRegistryEntries" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.OneHundredGrabReleaseCycles_DoNotLeakComponentsOrRegistryEntries" methodname="OneHundredGrabReleaseCycles_DoNotLeakComponentsOrRegistryEntries" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="68923215" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.034015" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="RegistryReplacement_RebindsActiveTarget" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.RegistryReplacement_RebindsActiveTarget" methodname="RegistryReplacement_RebindsActiveTarget" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1850534908" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000850" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="SameTargetMasses_UseOnePrimaryAndPromoteSecondaryOnNextTick" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.SameTargetMasses_UseOnePrimaryAndPromoteSecondaryOnNextTick" methodname="SameTargetMasses_UseOnePrimaryAndPromoteSecondaryOnNextTick" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="1875469271" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.051596" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP2] seed=20260720 mass=20kg dualGripAnchorP95=0.000938 hardPrimaryMax=1 severeConsecutiveMax=0
+]]></output>
+              </test-case>
+              <test-case id="1012" name="StaticIndependentAndConnectedTargets_ApplyClosedLoopPolicy" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.StaticIndependentAndConnectedTargets_ApplyClosedLoopPolicy" methodname="StaticIndependentAndConnectedTargets_ApplyClosedLoopPolicy" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="509190794" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.002940" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="TargetDisable_ReleasesWithoutDanglingJointOrIgnoreLeak" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.TargetDisable_ReleasesWithoutDanglingJointOrIgnoreLeak" methodname="TargetDisable_ReleasesWithoutDanglingJointOrIgnoreLeak" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="194427894" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:02Z" duration="0.000697" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="TenMinuteVirtualSoak_HasZeroSteadyAllocationAndNoStateLeak" fullname="FireCoop.Tests.PlayMode.GripPlayModeTests.TenMinuteVirtualSoak_HasZeroSteadyAllocationAndNoStateLeak" methodname="TenMinuteVirtualSoak_HasZeroSteadyAllocationAndNoStateLeak" classname="FireCoop.Tests.PlayMode.GripPlayModeTests" runstate="Runnable" seed="462834934" result="Passed" start-time="2026-07-20 06:59:02Z" end-time="2026-07-20 06:59:04Z" duration="1.606456" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP2] seed=20260720 fixedTickManagedAllocationBytes=0 virtualSoakTicks=36000 hardPrimaryMax=1 ignoreLeak=0
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1028" name="HosePlayModeTests" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-07-20 06:59:04Z" end-time="2026-07-20 06:59:06Z" duration="2.451109" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1039" name="CastBufferOverflow_FailsClosedWithoutDoseDispatch" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.CastBufferOverflow_FailsClosedWithoutDoseDispatch" methodname="CastBufferOverflow_FailsClosedWithoutDoseDispatch" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1125989902" result="Passed" start-time="2026-07-20 06:59:04Z" end-time="2026-07-20 06:59:04Z" duration="0.007934" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1035" name="EqualDistanceUsesStableIdAndDispatchDisableCanRecover" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.EqualDistanceUsesStableIdAndDispatchDisableCanRecover" methodname="EqualDistanceUsesStableIdAndDispatchDisableCanRecover" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="556542754" result="Passed" start-time="2026-07-20 06:59:04Z" end-time="2026-07-20 06:59:04Z" duration="0.001435" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1040" name="FourNozzles_TenMinuteActualPhysicsSoak_RemainsFiniteAndAllocatesZeroInSteadyTick" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.FourNozzles_TenMinuteActualPhysicsSoak_RemainsFiniteAndAllocatesZeroInSteadyTick" methodname="FourNozzles_TenMinuteActualPhysicsSoak_RemainsFiniteAndAllocatesZeroInSteadyTick" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="519166549" result="Passed" start-time="2026-07-20 06:59:04Z" end-time="2026-07-20 06:59:06Z" duration="2.403714" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP3] seed=20260720 nozzles=4 actualPhysicsSoakTicks=36000 fixedTickManagedAllocationBytes=0 duplicateRecoil=0 nonFinite=0
+]]></output>
+              </test-case>
+              <test-case id="1029" name="FreeNozzle_ZeroPressureIsStill_AndFullPressureMovesAgainstJet" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.FreeNozzle_ZeroPressureIsStill_AndFullPressureMovesAgainstJet" methodname="FreeNozzle_ZeroPressureIsStill_AndFullPressureMovesAgainstJet" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="691143088" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.002651" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="GameplayDose_IsInvariantWhenVfxIsAddedAndRemoved" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.GameplayDose_IsInvariantWhenVfxIsAddedAndRemoved" methodname="GameplayDose_IsInvariantWhenVfxIsAddedAndRemoved" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="621931610" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.001254" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1031" name="GenericGrip_TwoHandsAreMoreStable_AndReleaseAllowsRecoilDeparture" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.GenericGrip_TwoHandsAreMoreStable_AndReleaseAllowsRecoilDeparture" methodname="GenericGrip_TwoHandsAreMoreStable_AndReleaseAllowsRecoilDeparture" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1395168358" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.026803" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP3] seed=20260720 oneHandAngularP95=168.1056 twoHandAngularP95=2.1166 releaseDistance=10.7816
+]]></output>
+              </test-case>
+              <test-case id="1033" name="HitAggregation_ReceiverLimitAndLifecycle_AreFailSafe" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.HitAggregation_ReceiverLimitAndLifecycle_AreFailSafe" methodname="HitAggregation_ReceiverLimitAndLifecycle_AreFailSafe" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1371844448" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000781" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1038" name="NonAuthority_RejectsCommandsAndDoesNotRecoilCastOrMutatePressure" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.NonAuthority_RejectsCommandsAndDoesNotRecoilCastOrMutatePressure" methodname="NonAuthority_RejectsCommandsAndDoesNotRecoilCastOrMutatePressure" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1483157879" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.002048" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="OptionalChainDisableDuringNonAuthorityRestoresOnSafeReenable" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.OptionalChainDisableDuringNonAuthorityRestoresOnSafeReenable" methodname="OptionalChainDisableDuringNonAuthorityRestoresOnSafeReenable" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1944790782" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.001388" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1036" name="OptionalPhysicalImpulseUsesForceQueueForDynamicReceiver" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.OptionalPhysicalImpulseUsesForceQueueForDynamicReceiver" methodname="OptionalPhysicalImpulseUsesForceQueueForDynamicReceiver" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="2133533058" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000638" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="OutletOffsetFromCenterOfMass_ProducesExpectedTorque" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.OutletOffsetFromCenterOfMass_ProducesExpectedTorque" methodname="OutletOffsetFromCenterOfMass_ProducesExpectedTorque" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="1955876789" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000708" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="PressureRamp_DeliversProportionalDoseToDynamicReceiver" fullname="FireCoop.Tests.PlayMode.HosePlayModeTests.PressureRamp_DeliversProportionalDoseToDynamicReceiver" methodname="PressureRamp_DeliversProportionalDoseToDynamicReceiver" classname="FireCoop.Tests.PlayMode.HosePlayModeTests" runstate="Runnable" seed="97844093" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000655" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1041" name="SurfacePlayModeTests" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:09Z" duration="3.167050" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1044" name="CasterDose_WithVfxDisabled_TransitionsThenDecaysBackToDry" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.CasterDose_WithVfxDisabled_TransitionsThenDecaysBackToDry" methodname="CasterDose_WithVfxDisabled_TransitionsThenDecaysBackToDry" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="537858334" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.010244" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="CasterHit_OnlyTargetTileReceivesWetness" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.CasterHit_OnlyTargetTileReceivesWetness" methodname="CasterHit_OnlyTargetTileReceivesWetness" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="1006140586" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000825" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="DisableEnable_RestoresOriginalPreservesWetnessAndReappliesState" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.DisableEnable_RestoresOriginalPreservesWetnessAndReappliesState" methodname="DisableEnable_RestoresOriginalPreservesWetnessAndReappliesState" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="921910501" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:06Z" duration="0.000538" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1048" name="FourHosesTwoHundredTiles_TenMinuteSoak_IsFiniteAndMaterialStable" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.FourHosesTwoHundredTiles_TenMinuteSoak_IsFiniteAndMaterialStable" methodname="FourHosesTwoHundredTiles_TenMinuteSoak_IsFiniteAndMaterialStable" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="110217312" result="Passed" start-time="2026-07-20 06:59:06Z" end-time="2026-07-20 06:59:09Z" duration="2.204812" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP4_SOAK] seed=20260720 hoses=4 tiles=200 actualPhysicsTicks=36000 finiteCheckpoints=60 surfaceSchedulerManagedAllocationBytes=0 physicsMaterialIdSetDelta=0 checkedScope=surface+nozzle nonFinite=0
+]]></output>
+              </test-case>
+              <test-case id="1046" name="NonAuthority_RejectsLocalDoseAndDecayButAcceptsReplicatedState" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.NonAuthority_RejectsLocalDoseAndDecayButAcceptsReplicatedState" methodname="NonAuthority_RejectsLocalDoseAndDecayButAcceptsReplicatedState" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="680998828" result="Passed" start-time="2026-07-20 06:59:09Z" end-time="2026-07-20 06:59:09Z" duration="0.001258" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1043" name="SoleAndTorsoContactProxies_WetSlideFartherThanDry" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.SoleAndTorsoContactProxies_WetSlideFartherThanDry" methodname="SoleAndTorsoContactProxies_WetSlideFartherThanDry" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="502282334" result="Passed" start-time="2026-07-20 06:59:09Z" end-time="2026-07-20 06:59:09Z" duration="0.017555" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="ThirtyPairedSlides_DryDampWetHaveOrderedSignificantDistance" fullname="FireCoop.Tests.PlayMode.SurfacePlayModeTests.ThirtyPairedSlides_DryDampWetHaveOrderedSignificantDistance" methodname="ThirtyPairedSlides_DryDampWetHaveOrderedSignificantDistance" classname="FireCoop.Tests.PlayMode.SurfacePlayModeTests" runstate="Runnable" seed="417265550" result="Passed" start-time="2026-07-20 06:59:09Z" end-time="2026-07-20 06:59:09Z" duration="0.931141" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_STEP4_SLIDE] seed=20260720 trials=30 dryMean=0.2084 dampMean=0.5861 wetMean=2.6511 dampMinusDryLower95=0.3641 wetMinusDampLower95=1.9908 profileVersion=1
+Saving results to: /Users/og/Documents/firefighter_physics_engineering_harness_v1/TestResults/playmode-step4.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

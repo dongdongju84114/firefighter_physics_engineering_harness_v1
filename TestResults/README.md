@@ -3,7 +3,7 @@
 - 실행 일시: 2026-07-20 (Asia/Seoul)
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
-- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil
+- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction
 - 고정 seed: `20260720`
 
 ## 순차 실행 결과
@@ -13,8 +13,32 @@
 | Step 1 | 24 / 24 | 7 / 7 | `editmode.xml`, `playmode.xml` |
 | Step 2 누적 회귀 | 35 / 35 | 25 / 25 | `editmode-step2.xml`, `playmode-step2.xml` |
 | Step 3 누적 회귀 | 59 / 59 | 37 / 37 | `editmode-step3.xml`, `playmode-step3.xml` |
+| Step 4 누적 회귀 | 82 / 82 | 44 / 44 | `editmode-step4.xml`, `playmode-step4.xml` |
 
-Step 3 누적 회귀에는 Step 1~2 테스트가 모두 포함된다. Step 3에서 추가된 테스트는 EditMode 24개, PlayMode 12개다.
+Step 4 누적 회귀에는 Step 1~3 테스트가 모두 포함된다. Step 4에서 추가된 테스트는 EditMode 23개, PlayMode 7개다.
+
+## Step 4 측정값
+
+- free nozzle `4`개 × wettable surface `200`개 × 실제 `Physics.Simulate` `36,000` tick, 600 tick 간격 finite checkpoint 60회: 통과
+- surface coordinator/scheduler steady `RunSingleTick` 2,000회 managed allocation: `0 B`
+- surface 생성 전/후와 soak 중 `PhysicsMaterial` instance ID set 증가: `0`
+- surface/nozzle non-finite state: `0`
+- 30 paired slide dry/damp/wet mean: `0.2084 / 0.5861 / 2.6511 m`
+- damp-dry / wet-damp paired 95% lower bound: `0.3641 / 1.9908 m`, 모두 `> 0`
+- generated profile/material set/prefab reference, recursive missing MonoScript, registration ID uniqueness: 통과
+
+포함된 Step 4 시나리오:
+
+- threshold/hysteresis/finite profile validation, absorption/evaporation과 작은 dose 누적
+- stable-ID ordered scheduling, duplicate/reconfigure-during-tick fail-closed
+- shared material asset 불변, collider별 discrete material 전환, runtime material instance 증가 차단
+- replicated state의 stable ID/tick/order/state 일관성과 material preflight 후 atomic 적용
+- tile collider setting 복사, renderer 비중복, `FluidReceiverBinding` 자동 연결, persistent asset 검증
+- 30회 paired dry/damp/wet relative slide와 4-hose/200-tile actual PhysX soak
+
+누적 PlayMode에서 Step 3의 36,000-tick hose soak 다음 양손 recoil fixture를 실행할 때, 정규화 벡터의 부동소수점 오차가 force cap을 수 µN 초과해 정상 force가 거절되는 순서 의존 결함을 재현했다. `PhysicsForceQueue`가 상대 `1e-6` 이내 오차만 허용하고 cap으로 clamp하도록 수정했다. soak→grip 최소 재현 조합 2 / 2와 마지막 전체 재실행 44 / 44가 통과했으며 Step 4 테스트 실패는 없었다.
+
+아직 자동화하지 않은 Step 4 항목은 5/10/15/25° 전체 경사, 실제 Active Ragdoll 발/몸통 collider, scene reload/additive scene 전역 stable-ID, 정지 시간·최대/평균 속도·회전량, Unity Profiler/native allocation이다. 자동 slide는 flat proxy collider 기반 상대 회귀이고 prefab의 10° lane은 수동 관찰용이다. contact modification은 worker-thread-safe immutable grid가 준비될 때까지 기본 비활성이다.
 
 ## Step 3 측정값
 
@@ -86,6 +110,8 @@ Active latch 중 coordinator 또는 constraint adapter 자체를 hand보다 먼�
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step2.xml -logFile TestResults/playmode-step2.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step3.xml -logFile TestResults/editmode-step3.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step3.xml -logFile TestResults/playmode-step3.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step4.xml -logFile TestResults/editmode-step4.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step4.xml -logFile TestResults/playmode-step4.log
 ```
 
 머신별 경로와 라이선스 진단이 들어가는 `.log` 파일은 Git에서 제외하고 NUnit XML만 결과물로 보관한다.
