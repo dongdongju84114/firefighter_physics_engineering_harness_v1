@@ -419,7 +419,10 @@ namespace FireCoop.Tests.PlayMode
             Assert.That(runner.PlayerIsDowned, Is.True);
             Assert.That(runner.JumpForTests(), Is.False);
             var downedPosition = runner.PlayerPositionForTests;
-            runner.StepCharacterForTests(1f);
+            runner.ApplyCharacterMovementForTests(
+                new Vector3(4f, 0f, 4f),
+                1f,
+                true);
             var settledDownedPosition = runner.PlayerPositionForTests;
             Assert.That(
                 settledDownedPosition.x,

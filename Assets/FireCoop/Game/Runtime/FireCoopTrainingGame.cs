@@ -807,6 +807,17 @@ namespace FireCoop.Game
             MoveCharacter(Vector3.zero, stepDeltaTime, false);
         }
 
+        public void ApplyCharacterMovementForTests(
+            Vector3 planarVelocity,
+            float deltaTime,
+            bool jumpRequested)
+        {
+            MoveCharacter(
+                planarVelocity,
+                Mathf.Max(0f, deltaTime),
+                jumpRequested);
+        }
+
         public void UpdatePlayerHealthForTests(float deltaTime)
         {
             UpdatePlayerFireDamage(Mathf.Max(0f, deltaTime));
@@ -2146,6 +2157,12 @@ namespace FireCoop.Game
             if (characterController == null || deltaTime <= 0f)
             {
                 return;
+            }
+
+            if (PlayerIsDowned)
+            {
+                planarVelocity = Vector3.zero;
+                jumpRequested = false;
             }
 
             if (IsPlayerGroundedForJump() && verticalVelocity < 0f)
