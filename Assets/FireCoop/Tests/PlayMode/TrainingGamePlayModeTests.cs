@@ -149,6 +149,61 @@ namespace FireCoop.Tests.PlayMode
                     boundaryCollider.enabled),
                 Is.True);
 
+            runner.SetLookAnglesForTests(35f, 6f);
+            yield return new WaitForSecondsRealtime(0.2f);
+            var expectedNozzleForward = Quaternion.Euler(-6f, 35f, 0f) *
+                                        Vector3.forward;
+            runner.SetMovementFacingForTests(Vector2.down);
+            yield return null;
+            var expectedBackward = Quaternion.Euler(0f, 35f, 0f) * Vector3.back;
+            Assert.That(
+                Vector3.Dot(runner.PlayerBodyForwardForTests, expectedBackward),
+                Is.GreaterThan(0.98f),
+                "The firefighter body must face camera-relative backward movement.");
+            Assert.That(
+                Vector3.Dot(runner.VisualNozzleForwardForTests, expectedNozzleForward),
+                Is.GreaterThan(0.98f),
+                "Body facing must not pull the nozzle away from the camera aim.");
+
+            runner.SetMovementFacingForTests(Vector2.right);
+            yield return null;
+            var expectedRight = Quaternion.Euler(0f, 35f, 0f) * Vector3.right;
+            Assert.That(
+                Vector3.Dot(runner.PlayerBodyForwardForTests, expectedRight),
+                Is.GreaterThan(0.98f),
+                "The firefighter body must face camera-relative strafe movement.");
+            Assert.That(
+                Vector3.Dot(runner.VisualNozzleForwardForTests, expectedNozzleForward),
+                Is.GreaterThan(0.98f));
+
+            runner.SetLookAnglesForTests(0f, 8f);
+            yield return new WaitForSecondsRealtime(0.15f);
+            var jumpStart = runner.PlayerPositionForTests;
+            var dispatchesBeforeJump = runner.FluidDispatchCount;
+            Assert.That(runner.IsPlayerGroundedForTests, Is.True);
+            Assert.That(runner.JumpForTests(), Is.True);
+            var jumpPeakY = jumpStart.y;
+            for (var jumpStep = 0; jumpStep < 90; jumpStep++)
+            {
+                runner.StepCharacterForTests(1f / 60f);
+                jumpPeakY = Mathf.Max(jumpPeakY, runner.PlayerPositionForTests.y);
+                if (jumpStep == 12)
+                {
+                    Assert.That(runner.JumpForTests(), Is.False, "Air jumps must be rejected.");
+                }
+            }
+
+            Assert.That(
+                jumpPeakY,
+                Is.GreaterThan(jumpStart.y + 0.55f),
+                "Jump must visibly raise the CharacterController.");
+            Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+            Assert.That(runner.FluidDispatchCount, Is.EqualTo(dispatchesBeforeJump));
+            Assert.That(
+                runner.PlayerPositionForTests.y,
+                Is.EqualTo(jumpStart.y).Within(0.12f),
+                "The firefighter must land back on the yard floor.");
+
             runner.SetLookAnglesForTests(0f, -20f);
             yield return new WaitForSecondsRealtime(0.5f);
 
@@ -208,8 +263,28 @@ namespace FireCoop.Tests.PlayMode
                 fire.OccludedContactRejectCount,
                 Is.GreaterThan(blockedRejects),
                 "The fire receiver must reject caster contacts hidden by a wall.");
+            Assert.That(fire.SuppressionAppliedCount, Is.Zero);
+            Assert.That(runner.FireHitFeedbackActiveForTests, Is.False);
             UnityEngine.Object.Destroy(occlusionWall);
             yield return null;
+
+            runner.SetSprayOverrideForTests(true);
+            for (var feedbackFrame = 0;
+                 feedbackFrame < 120 && fire.SuppressionAppliedCount == 0;
+                 feedbackFrame++)
+            {
+                runner.AimAtForTests(firePoint);
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            runner.SetSprayOverrideForTests(false);
+            Assert.That(fire.SuppressionAppliedCount, Is.GreaterThan(0));
+            Assert.That(fire.SuppressionBurstCount, Is.GreaterThan(0));
+            Assert.That(fire.LastSuppressionDelta01, Is.GreaterThan(0f));
+            Assert.That(runner.FireHitFeedbackActiveForTests, Is.True);
+            StringAssert.Contains("WATER ON TARGET", runner.FireFeedbackTextForTests);
+            Assert.That(fire.Heat01, Is.LessThan(blockedHeat));
 
             for (var fireIndex = 0;
                  fireIndex < runner.FireTargets.Length;
@@ -258,6 +333,11 @@ namespace FireCoop.Tests.PlayMode
                     $"outlet={runner.PhysicsNozzleOutletPosition} " +
                     $"forward={runner.PhysicsNozzleOutletForward} target={firePoint}");
                 Assert.That(fire.ContactCount, Is.GreaterThan(0));
+                Assert.That(fire.SuppressionAppliedCount, Is.GreaterThan(0));
+                Assert.That(fire.SuppressionBurstCount, Is.GreaterThan(0));
+                Assert.That(fire.Suppression01, Is.EqualTo(1f).Within(0.0001f));
+                StringAssert.Contains("FIRE OUT", fire.WorldFeedbackText);
+                StringAssert.Contains(fire.DisplayName, runner.FireFeedbackTextForTests);
             }
 
             var wetSurface = runner.WetSurfaces[4];
@@ -331,6 +411,14 @@ namespace FireCoop.Tests.PlayMode
                 runner.WetSurfaces.All(surface => surface.Wetness01 <= 0.0001f),
                 Is.True,
                 "Reset must restore the authoritative wet grid to a dry state.");
+            Assert.That(runner.FireFeedbackTextForTests, Is.Empty);
+            Assert.That(
+                runner.FireTargets.All(target =>
+                    target.SuppressionAppliedCount == 0 &&
+                    target.SuppressionBurstCount == 0 &&
+                    string.IsNullOrEmpty(target.WorldFeedbackText)),
+                Is.True,
+                "Reset must clear all suppression feedback state.");
 
             runner.enabled = false;
             yield return null;

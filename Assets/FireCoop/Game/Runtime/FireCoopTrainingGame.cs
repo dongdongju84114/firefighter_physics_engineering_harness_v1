@@ -25,6 +25,8 @@ namespace FireCoop.Game
         private const float WalkSpeed = 3.8f;
         private const float SprintSpeed = 6.2f;
         private const float Gravity = -18f;
+        private const float JumpHeight = 1.35f;
+        private const float BodyTurnSharpness = 12f;
         private const float MaximumNozzleRange = 12f;
         private const float MouseYawSensitivity = 2.1f;
         private const float MousePitchSensitivity = 1.65f;
@@ -83,6 +85,8 @@ namespace FireCoop.Game
         private FluidJetGameplayCaster gameplayCaster;
         private WettableSurface[] wetSurfaces = Array.Empty<WettableSurface>();
         private FireTarget[] fireTargets = Array.Empty<FireTarget>();
+        private FireTarget activeSuppressionTarget;
+        private FireTarget fireOutFeedbackTarget;
         private CharacterController characterController;
         private ProceduralFirefighterView playerView;
         private Rigidbody nozzleAnchorBody;
@@ -110,10 +114,13 @@ namespace FireCoop.Game
         private bool? sprayOverride;
         private float verticalVelocity;
         private float yaw;
+        private float bodyYaw;
         private float pitch = 8f;
         private float moveAmount;
         private float missionElapsed;
         private float introTimer;
+        private float suppressionFeedbackTimer;
+        private float fireOutFeedbackTimer;
         private float originalFixedDeltaTime;
         private float originalTimeScale;
         private bool originalRunInBackground;
@@ -167,6 +174,19 @@ namespace FireCoop.Game
             physicsNozzle?.Outlet != null ? physicsNozzle.Outlet.forward : Vector3.forward;
         public int FluidDispatchCount =>
             gameplayCaster != null ? gameplayCaster.DispatchCount : 0;
+        public Vector3 PlayerPositionForTests => characterController != null
+            ? characterController.transform.position
+            : Vector3.zero;
+        public bool IsPlayerGroundedForTests => IsPlayerGroundedForJump();
+        public Vector3 PlayerBodyForwardForTests => playerView != null
+            ? playerView.BodyForward
+            : Vector3.forward;
+        public Vector3 VisualNozzleForwardForTests => playerView?.NozzleOutlet != null
+            ? playerView.NozzleOutlet.forward
+            : Vector3.forward;
+        public bool FireHitFeedbackActiveForTests =>
+            suppressionFeedbackTimer > 0f && activeSuppressionTarget != null;
+        public string FireFeedbackTextForTests => GetFireFeedbackText();
         public Vector3 CameraForwardForTests =>
             gameCamera != null ? gameCamera.transform.forward : Vector3.forward;
 
@@ -265,6 +285,12 @@ namespace FireCoop.Game
             }
 
             suppressSprayThisFrame = false;
+            suppressionFeedbackTimer = Mathf.Max(
+                0f,
+                suppressionFeedbackTimer - Time.unscaledDeltaTime);
+            fireOutFeedbackTimer = Mathf.Max(
+                0f,
+                fireOutFeedbackTimer - Time.unscaledDeltaTime);
 
             if (!missionComplete && !paused)
             {
@@ -428,6 +454,26 @@ namespace FireCoop.Game
             ApplyAimTransform();
         }
 
+        public void SetMovementFacingForTests(Vector2 input)
+        {
+            input = Vector2.ClampMagnitude(input, 1f);
+            var yawRotation = Quaternion.Euler(0f, yaw, 0f);
+            var movement = yawRotation * new Vector3(input.x, 0f, input.y);
+            UpdateBodyFacing(movement, true);
+            moveAmount = input.magnitude;
+            UpdatePlayerPresentation();
+        }
+
+        public bool JumpForTests()
+        {
+            return TryStartJump();
+        }
+
+        public void StepCharacterForTests(float deltaTime)
+        {
+            MoveCharacter(Vector3.zero, Mathf.Max(0f, deltaTime), false);
+        }
+
         public Vector3 WorldToCameraViewportForTests(Vector3 worldPosition)
         {
             return gameCamera != null
@@ -476,11 +522,16 @@ namespace FireCoop.Game
 
             MovePlayerForTests(layout.PlayerSpawn);
             yaw = 0f;
+            bodyYaw = 0f;
             pitch = 8f;
             missionElapsed = 0f;
             missionComplete = false;
             introTimer = 4f;
             sprayOverride = null;
+            activeSuppressionTarget = null;
+            fireOutFeedbackTarget = null;
+            suppressionFeedbackTimer = 0f;
+            fireOutFeedbackTimer = 0f;
         }
 
         private bool ResetWetGrid()
@@ -570,6 +621,8 @@ namespace FireCoop.Game
             peerVisuals.Clear();
             wetSurfaces = Array.Empty<WettableSurface>();
             fireTargets = Array.Empty<FireTarget>();
+            activeSuppressionTarget = null;
+            fireOutFeedbackTarget = null;
             RestoreGlobalSettings();
             if (instance == this)
             {
@@ -810,6 +863,7 @@ namespace FireCoop.Game
                     palette,
                     collider,
                     physicsNozzle.Outlet);
+                target.SuppressionApplied += HandleFireSuppressionApplied;
                 target.Extinguished += HandleFireExtinguished;
                 var binding = fireObject.AddComponent<FluidReceiverBinding>();
                 binding.Configure(
@@ -1040,21 +1094,94 @@ namespace FireCoop.Game
             moveAmount = input.magnitude;
             var speed = Input.GetKey(KeyCode.LeftShift) ? SprintSpeed : WalkSpeed;
 
-            if (characterController.isGrounded && verticalVelocity < 0f)
-            {
-                verticalVelocity = -2f;
-            }
-
-            verticalVelocity += Gravity * Time.deltaTime;
-            characterController.Move(
-                (movement * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+            UpdateBodyFacing(movement, false);
+            MoveCharacter(
+                movement * speed,
+                Time.deltaTime,
+                Input.GetKeyDown(KeyCode.Space));
             if (characterController.transform.position.y < -4f)
             {
                 MovePlayerForTests(layout.PlayerSpawn);
                 yaw = 0f;
+                bodyYaw = 0f;
                 pitch = 8f;
                 ApplyAimTransform();
             }
+        }
+
+        private bool TryStartJump()
+        {
+            if (!IsPlayerGroundedForJump())
+            {
+                return false;
+            }
+
+            verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+            return true;
+        }
+
+        private void MoveCharacter(
+            Vector3 planarVelocity,
+            float deltaTime,
+            bool jumpRequested)
+        {
+            if (characterController == null || deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (IsPlayerGroundedForJump() && verticalVelocity < 0f)
+            {
+                verticalVelocity = -2f;
+            }
+
+            if (jumpRequested)
+            {
+                TryStartJump();
+            }
+
+            verticalVelocity += Gravity * deltaTime;
+            characterController.Move(
+                (planarVelocity + Vector3.up * verticalVelocity) * deltaTime);
+        }
+
+        private bool IsPlayerGroundedForJump()
+        {
+            if (characterController == null)
+            {
+                return false;
+            }
+
+            if (characterController.isGrounded)
+            {
+                return true;
+            }
+
+            var probeOrigin = characterController.transform.position +
+                              Vector3.up * 0.18f;
+            return UnityEngine.Physics.Raycast(
+                probeOrigin,
+                Vector3.down,
+                0.30f,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+        }
+
+        private void UpdateBodyFacing(Vector3 movement, bool snap)
+        {
+            movement.y = 0f;
+            if (movement.sqrMagnitude <= 0.0001f)
+            {
+                return;
+            }
+
+            var targetYaw = Mathf.Atan2(movement.x, movement.z) * Mathf.Rad2Deg;
+            bodyYaw = snap
+                ? targetYaw
+                : Mathf.LerpAngle(
+                    bodyYaw,
+                    targetYaw,
+                    1f - Mathf.Exp(-BodyTurnSharpness * Time.deltaTime));
         }
 
         private void ApplyMouseLook(float mouseX, float mouseY)
@@ -1076,7 +1203,7 @@ namespace FireCoop.Game
             var held = sprayOverride ??
                        (!automatedSmoke &&
                         !suppressSprayThisFrame &&
-                        (Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space)));
+                        Input.GetMouseButton(0));
             if (paused)
             {
                 held = false;
@@ -1104,6 +1231,7 @@ namespace FireCoop.Game
 
             playerView.SetPresentation(
                 moveAmount,
+                Mathf.DeltaAngle(yaw, bodyYaw),
                 pitch,
                 CurrentPressure01,
                 CurrentPressure01 > 0.04f,
@@ -1138,6 +1266,7 @@ namespace FireCoop.Game
 
                 peer.View.SetPresentation(
                     0.42f,
+                    0f,
                     4f + Mathf.Sin(time + i) * 3f,
                     0f,
                     false,
@@ -1267,11 +1396,41 @@ namespace FireCoop.Game
                 $"averageWetness={AverageWetness01:F3} peers={NetworkConnectedPeerCount}");
         }
 
+        private void HandleFireSuppressionApplied(FireTarget target, float appliedDelta01)
+        {
+            if (target == null || appliedDelta01 <= 0f)
+            {
+                return;
+            }
+
+            activeSuppressionTarget = target;
+            suppressionFeedbackTimer = 0.28f;
+        }
+
         private void HandleFireExtinguished(FireTarget target)
         {
+            fireOutFeedbackTarget = target;
+            fireOutFeedbackTimer = 2.4f;
+            suppressionFeedbackTimer = 0f;
             Debug.Log(
                 $"[FIRECOOP_GAME_FIRE_OUT] target={target.DisplayName} " +
                 $"remaining={FireTargetCount - ExtinguishedFireCount}");
+        }
+
+        private string GetFireFeedbackText()
+        {
+            if (fireOutFeedbackTimer > 0f && fireOutFeedbackTarget != null)
+            {
+                return $"FIRE OUT  •  {fireOutFeedbackTarget.DisplayName}";
+            }
+
+            if (suppressionFeedbackTimer > 0f && activeSuppressionTarget != null)
+            {
+                return $"WATER ON TARGET  •  {activeSuppressionTarget.DisplayName}  •  " +
+                       $"{activeSuppressionTarget.Suppression01 * 100f:0}% SUPPRESSED";
+            }
+
+            return string.Empty;
         }
 
         private IEnumerator RunAutomatedSmoke()
@@ -1501,6 +1660,7 @@ namespace FireCoop.Game
             DrawSquadPanel();
             DrawStatusBar();
             DrawCrosshair();
+            DrawFireFeedback();
             if (introTimer > 0f)
             {
                 DrawIntroCard();
@@ -1538,11 +1698,15 @@ namespace FireCoop.Game
                     fire.IsExtinguished ? $"✓  {fire.DisplayName}" : $"●  {fire.DisplayName}",
                     fireNameStyle);
                 DrawProgressBar(
-                    new Rect(225f, y + 5f, 214f, 12f),
-                    1f - fire.Heat01,
+                    new Rect(225f, y + 5f, 156f, 12f),
+                    fire.Suppression01,
                     fire.IsExtinguished
                         ? new Color(0.10f, 0.86f, 0.52f)
-                        : new Color(1f, 0.26f, 0.04f));
+                        : new Color(0.12f, 0.76f, 1f));
+                GUI.Label(
+                    new Rect(389f, y - 1f, 50f, 23f),
+                    $"{fire.Suppression01 * 100f:0}%",
+                    smallStyle);
             }
         }
 
@@ -1587,7 +1751,7 @@ namespace FireCoop.Game
                 $"{AverageWetness01 * 100f:0}%  /  {WetTileCount} TILES", sectionStyle);
 
             GUI.Label(new Rect(1000f, 815f, 540f, 26f),
-                "WASD MOVE   SHIFT SPRINT   MOUSE AIM   LMB / SPACE SPRAY",
+                "WASD MOVE   SHIFT SPRINT   SPACE JUMP   MOUSE AIM   LMB SPRAY",
                 smallStyle);
             GUI.Label(new Rect(1000f, 841f, 540f, 26f),
                 "R RESET   P PAUSE   ESC CURSOR   CLICK RECAPTURE   ARROWS ALT AIM",
@@ -1598,14 +1762,56 @@ namespace FireCoop.Game
         {
             var centerX = 800f;
             var centerY = 450f;
-            GUI.color = CurrentPressure01 > 0.05f
-                ? new Color(0.25f, 0.88f, 1f, 0.95f)
-                : new Color(1f, 1f, 1f, 0.80f);
+            var fireOutActive = fireOutFeedbackTimer > 0f &&
+                                fireOutFeedbackTarget != null;
+            var suppressionActive = suppressionFeedbackTimer > 0f &&
+                                    activeSuppressionTarget != null;
+            GUI.color = fireOutActive
+                ? new Color(0.20f, 0.96f, 0.58f, 1f)
+                : suppressionActive || CurrentPressure01 > 0.05f
+                    ? new Color(0.25f, 0.88f, 1f, 0.95f)
+                    : new Color(1f, 1f, 1f, 0.80f);
             GUI.DrawTexture(new Rect(centerX - 1f, centerY - 11f, 2f, 8f), whiteTexture);
             GUI.DrawTexture(new Rect(centerX - 1f, centerY + 3f, 2f, 8f), whiteTexture);
             GUI.DrawTexture(new Rect(centerX - 11f, centerY - 1f, 8f, 2f), whiteTexture);
             GUI.DrawTexture(new Rect(centerX + 3f, centerY - 1f, 8f, 2f), whiteTexture);
+            if (fireOutActive || suppressionActive)
+            {
+                GUI.DrawTexture(new Rect(centerX - 20f, centerY - 18f, 9f, 2f), whiteTexture);
+                GUI.DrawTexture(new Rect(centerX + 11f, centerY - 18f, 9f, 2f), whiteTexture);
+                GUI.DrawTexture(new Rect(centerX - 20f, centerY + 16f, 9f, 2f), whiteTexture);
+                GUI.DrawTexture(new Rect(centerX + 11f, centerY + 16f, 9f, 2f), whiteTexture);
+            }
+
             GUI.color = Color.white;
+        }
+
+        private void DrawFireFeedback()
+        {
+            var text = GetFireFeedbackText();
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            var isFireOut = fireOutFeedbackTimer > 0f &&
+                            fireOutFeedbackTarget != null;
+            var target = isFireOut
+                ? fireOutFeedbackTarget
+                : activeSuppressionTarget;
+            var color = isFireOut
+                ? new Color(0.20f, 0.96f, 0.58f)
+                : new Color(0.20f, 0.84f, 1f);
+            DrawPanel(
+                new Rect(570f, 492f, 460f, 78f),
+                new Color(0.008f, 0.025f, 0.045f, 0.92f));
+            GUI.color = color;
+            GUI.Label(new Rect(590f, 502f, 420f, 30f), text, centerStyle);
+            GUI.color = Color.white;
+            DrawProgressBar(
+                new Rect(640f, 542f, 320f, 10f),
+                target != null ? target.Suppression01 : 0f,
+                color);
         }
 
         private void DrawIntroCard()
@@ -1615,7 +1821,7 @@ namespace FireCoop.Game
             GUI.Label(new Rect(570f, 638f, 460f, 32f),
                 "ENGINE 04 — LIVE FIRE EXERCISE", centerStyle);
             GUI.Label(new Rect(570f, 674f, 460f, 54f),
-                "Move through the yard, aim the nozzle, and hold spray.\n" +
+                "Move, jump, aim the nozzle, and hold LMB to spray.\n" +
                 "Wet-floor tiles respond to the same authoritative water jet.",
                 bodyStyle);
         }

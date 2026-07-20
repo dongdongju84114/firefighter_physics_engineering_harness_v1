@@ -18,6 +18,8 @@ namespace FireCoop.Game
         public Transform NozzleOutlet { get; private set; }
         public Transform HoseAttachment { get; private set; }
         public Transform Chest { get; private set; }
+        public Vector3 BodyForward =>
+            visualRoot != null ? visualRoot.forward : transform.forward;
         public string PeerLabel => peerLabel != null ? peerLabel.text : string.Empty;
         public int GeneratedPartCount { get; private set; }
 
@@ -50,6 +52,7 @@ namespace FireCoop.Game
 
         public void SetPresentation(
             float move01,
+            float bodyFacingOffsetDegrees,
             float aimPitchDegrees,
             float pressure01,
             bool spraying,
@@ -68,14 +71,17 @@ namespace FireCoop.Game
             rightLegPivot.localRotation = Quaternion.Euler(-stride, 0f, 0f);
             var bob = Mathf.Abs(Mathf.Sin(time * 9f)) * 0.035f * move01;
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
+            var bodyRotation = Quaternion.Euler(0f, bodyFacingOffsetDegrees, 0f);
+            visualRoot.localRotation = bodyRotation;
 
             var recoil = spraying
                 ? Mathf.Sin(time * 22f) * 1.4f * pressure01
                 : 0f;
-            aimRig.localRotation = Quaternion.Euler(
-                -Mathf.Clamp(aimPitchDegrees, -28f, 48f) + recoil,
-                0f,
-                0f);
+            aimRig.localRotation = Quaternion.Inverse(bodyRotation) *
+                                   Quaternion.Euler(
+                                       -Mathf.Clamp(aimPitchDegrees, -28f, 48f) + recoil,
+                                       0f,
+                                       0f);
             leftArmRoot.localRotation = Quaternion.Euler(
                 0f,
                 0f,

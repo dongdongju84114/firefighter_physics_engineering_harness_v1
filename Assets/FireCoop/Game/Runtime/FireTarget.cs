@@ -8,27 +8,47 @@ namespace FireCoop.Game
     public sealed class FireTarget : MonoBehaviour, IFluidReceiver
     {
         private const float SuppressionPerNormalizedDose = 1f;
+        private const float SuppressionLabelVisibleSeconds = 0.32f;
+        private const float SuppressionBurstIntervalSeconds = 0.08f;
+        private static readonly Color FireLightColor = new Color(1f, 0.20f, 0.015f);
+        private static readonly Color WaterHitColor = new Color(0.20f, 0.88f, 1f);
 
         private ParticleSystem flameParticles;
         private ParticleSystem smokeParticles;
         private ParticleSystem emberParticles;
+        private ParticleSystem suppressionMistParticles;
         private Transform effectRoot;
         private Light fireLight;
+        private TextMesh suppressionLabel;
         private Collider receiverCollider;
         private Transform emitterOutlet;
         private float heat01 = 1f;
+        private float suppressionPulse01;
+        private float lastSuppressionTime = float.NegativeInfinity;
+        private float nextSuppressionBurstTime;
         private bool initialized;
 
+        public event Action<FireTarget, float> SuppressionApplied;
         public event Action<FireTarget> Extinguished;
 
         public ulong StableId { get; private set; }
         public string DisplayName { get; private set; } = "Fire";
         public float Heat01 => heat01;
+        public float Suppression01 => 1f - heat01;
         public bool IsExtinguished => heat01 <= 0.0001f;
         public int ContactCount { get; private set; }
         public float AccumulatedDose { get; private set; }
         public FluidContact LastContact { get; private set; }
         public int OccludedContactRejectCount { get; private set; }
+        public int SuppressionAppliedCount { get; private set; }
+        public int SuppressionBurstCount { get; private set; }
+        public float LastSuppressionDelta01 { get; private set; }
+        public float LastSuppressionTime => lastSuppressionTime;
+        public float SuppressionPulse01 => suppressionPulse01;
+        public string WorldFeedbackText =>
+            suppressionLabel != null && suppressionLabel.gameObject.activeSelf
+                ? suppressionLabel.text
+                : string.Empty;
 
         public void Configure(
             ulong stableId,
@@ -47,6 +67,12 @@ namespace FireCoop.Game
             AccumulatedDose = 0f;
             LastContact = default;
             OccludedContactRejectCount = 0;
+            SuppressionAppliedCount = 0;
+            SuppressionBurstCount = 0;
+            LastSuppressionDelta01 = 0f;
+            lastSuppressionTime = float.NegativeInfinity;
+            nextSuppressionBurstTime = 0f;
+            suppressionPulse01 = 0f;
             receiverCollider = targetCollider;
             emitterOutlet = waterEmitterOutlet;
             gameObject.name = $"Fire Target - {DisplayName}";
@@ -86,7 +112,9 @@ namespace FireCoop.Game
             ContactCount++;
             var dose = Mathf.Clamp01(contact.NormalizedDose);
             AccumulatedDose = Mathf.Clamp(AccumulatedDose + dose, 0f, 10f);
-            ApplySuppression(dose * SuppressionPerNormalizedDose);
+            ApplySuppression(
+                dose * SuppressionPerNormalizedDose,
+                contact.WorldPoint);
         }
 
         public void ResetTarget(float restoredHeat01 = 1f)
@@ -96,6 +124,12 @@ namespace FireCoop.Game
             AccumulatedDose = 0f;
             LastContact = default;
             OccludedContactRejectCount = 0;
+            SuppressionAppliedCount = 0;
+            SuppressionBurstCount = 0;
+            LastSuppressionDelta01 = 0f;
+            lastSuppressionTime = float.NegativeInfinity;
+            nextSuppressionBurstTime = 0f;
+            suppressionPulse01 = 0f;
             if (flameParticles != null)
             {
                 flameParticles.Clear(true);
@@ -114,17 +148,40 @@ namespace FireCoop.Game
                 emberParticles.Play(true);
             }
 
+            if (suppressionMistParticles != null)
+            {
+                suppressionMistParticles.Stop(
+                    true,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+
+            if (suppressionLabel != null)
+            {
+                suppressionLabel.text = string.Empty;
+                suppressionLabel.gameObject.SetActive(false);
+            }
+
             ApplyHeatPresentation();
         }
 
         private void Update()
         {
-            if (!initialized || IsExtinguished)
+            if (!initialized)
             {
                 return;
             }
 
             var time = Time.time;
+            suppressionPulse01 = Mathf.MoveTowards(
+                suppressionPulse01,
+                0f,
+                Time.deltaTime * 4.5f);
+            UpdateSuppressionLabel(time);
+            if (IsExtinguished)
+            {
+                return;
+            }
+
             if (effectRoot != null)
             {
                 effectRoot.localRotation = Quaternion.Euler(
@@ -135,12 +192,16 @@ namespace FireCoop.Game
 
             if (fireLight != null)
             {
+                fireLight.color = Color.Lerp(
+                    FireLightColor,
+                    WaterHitColor,
+                    suppressionPulse01);
                 fireLight.intensity = heat01 *
                                       (2.7f + Mathf.PerlinNoise(time * 7f, StableId % 17UL) * 1.8f);
             }
         }
 
-        private void ApplySuppression(float amount)
+        private void ApplySuppression(float amount, Vector3 worldPoint)
         {
             if (amount <= 0f || IsExtinguished)
             {
@@ -148,10 +209,33 @@ namespace FireCoop.Game
             }
 
             var wasActive = !IsExtinguished;
+            var previousHeat = heat01;
             heat01 = Mathf.Clamp01(heat01 - amount);
+            var appliedDelta = previousHeat - heat01;
+            if (appliedDelta <= 0f)
+            {
+                return;
+            }
+
+            LastSuppressionDelta01 = appliedDelta;
+            lastSuppressionTime = Time.time;
+            SuppressionAppliedCount++;
+            suppressionPulse01 = 1f;
             ApplyHeatPresentation();
+            EmitSuppressionFeedback(worldPoint, IsExtinguished);
+            RefreshSuppressionLabel();
+            SuppressionApplied?.Invoke(this, appliedDelta);
             if (wasActive && IsExtinguished)
             {
+                flameParticles?.Stop(
+                    true,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+                emberParticles?.Stop(
+                    true,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+                smokeParticles?.Stop(
+                    true,
+                    ParticleSystemStopBehavior.StopEmitting);
                 Extinguished?.Invoke(this);
             }
         }
@@ -182,13 +266,15 @@ namespace FireCoop.Game
             flameParticles = CreateFlameParticles(palette);
             smokeParticles = CreateSmokeParticles(palette);
             emberParticles = CreateEmberParticles(palette);
+            suppressionMistParticles = CreateSuppressionMistParticles(palette);
+            suppressionLabel = CreateSuppressionLabel();
 
             var lightObject = new GameObject("Fire Light");
             lightObject.transform.SetParent(effectRoot, false);
             lightObject.transform.localPosition = new Vector3(0f, 0.85f, 0f);
             fireLight = lightObject.AddComponent<Light>();
             fireLight.type = LightType.Point;
-            fireLight.color = new Color(1f, 0.20f, 0.015f);
+            fireLight.color = FireLightColor;
             fireLight.range = 6f;
             fireLight.intensity = 4f;
             fireLight.shadows = LightShadows.None;
@@ -311,6 +397,48 @@ namespace FireCoop.Game
             return system;
         }
 
+        private ParticleSystem CreateSuppressionMistParticles(FireCoopGamePalette palette)
+        {
+            var system = CreateParticleSystem("Suppression Mist", palette.Water);
+            var main = system.main;
+            main.loop = false;
+            main.duration = 0.6f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.62f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.55f, 1.65f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.34f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.72f, 0.95f, 1f, 0.92f),
+                new Color(0.18f, 0.72f, 1f, 0.54f));
+            main.maxParticles = 120;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = -0.04f;
+
+            var emission = system.emission;
+            emission.enabled = false;
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.16f;
+            return system;
+        }
+
+        private TextMesh CreateSuppressionLabel()
+        {
+            var labelObject = new GameObject("Suppression Status");
+            labelObject.transform.SetParent(transform, false);
+            labelObject.transform.localPosition = new Vector3(0f, 2.35f, 0f);
+            var label = labelObject.AddComponent<TextMesh>();
+            label.anchor = TextAnchor.LowerCenter;
+            label.alignment = TextAlignment.Center;
+            label.fontSize = 64;
+            label.characterSize = 0.026f;
+            label.fontStyle = FontStyle.Bold;
+            label.color = WaterHitColor;
+            label.text = string.Empty;
+            labelObject.SetActive(false);
+            return label;
+        }
+
         private ParticleSystem CreateParticleSystem(string name, Material material)
         {
             var particleObject = new GameObject(name);
@@ -338,7 +466,70 @@ namespace FireCoop.Game
             {
                 fireLight.enabled = !IsExtinguished;
                 fireLight.range = Mathf.Lerp(1.5f, 6f, heat01);
+                fireLight.color = Color.Lerp(
+                    FireLightColor,
+                    WaterHitColor,
+                    suppressionPulse01);
             }
+        }
+
+        private void EmitSuppressionFeedback(Vector3 worldPoint, bool extinguished)
+        {
+            if (suppressionMistParticles == null ||
+                (!extinguished && Time.time < nextSuppressionBurstTime))
+            {
+                return;
+            }
+
+            suppressionMistParticles.transform.position = worldPoint;
+            suppressionMistParticles.Emit(extinguished ? 30 : 5);
+            SuppressionBurstCount++;
+            nextSuppressionBurstTime = Time.time + SuppressionBurstIntervalSeconds;
+        }
+
+        private void UpdateSuppressionLabel(float time)
+        {
+            if (suppressionLabel == null)
+            {
+                return;
+            }
+
+            var shouldShow = IsExtinguished ||
+                             time - lastSuppressionTime <= SuppressionLabelVisibleSeconds;
+            suppressionLabel.gameObject.SetActive(shouldShow);
+            if (!shouldShow)
+            {
+                return;
+            }
+
+            RefreshSuppressionLabel();
+            if (Camera.main != null)
+            {
+                var direction = suppressionLabel.transform.position -
+                                Camera.main.transform.position;
+                if (direction.sqrMagnitude > 0.001f)
+                {
+                    suppressionLabel.transform.rotation = Quaternion.LookRotation(
+                        direction.normalized,
+                        Vector3.up);
+                }
+            }
+        }
+
+        private void RefreshSuppressionLabel()
+        {
+            if (suppressionLabel == null)
+            {
+                return;
+            }
+
+            suppressionLabel.color = IsExtinguished
+                ? new Color(0.20f, 0.96f, 0.58f)
+                : WaterHitColor;
+            suppressionLabel.text = IsExtinguished
+                ? $"FIRE OUT\n{DisplayName}"
+                : $"WATER ON TARGET\n{Suppression01 * 100f:0}% SUPPRESSED";
+            suppressionLabel.gameObject.SetActive(true);
         }
 
         private static void SetEmission(ParticleSystem system, float rate)
