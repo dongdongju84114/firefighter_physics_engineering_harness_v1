@@ -99,6 +99,43 @@ namespace FireCoop.Tests.EditMode
             Assert.That(queue.PendingCount, Is.Zero);
         }
 
+        [Test]
+        public void RecoilRejectsStaleAndFutureTicksBeforeSourceDeduplication()
+        {
+            var stale = new PhysicsForceRequest(
+                100,
+                77,
+                authority.SimulationTick - 1U,
+                ForceMode.Force,
+                PhysicsForceCategory.Recoil,
+                Vector3.back,
+                10f,
+                1);
+            var current = new PhysicsForceRequest(
+                100,
+                77,
+                authority.SimulationTick,
+                ForceMode.Force,
+                PhysicsForceCategory.Recoil,
+                Vector3.back,
+                10f,
+                1);
+            var future = new PhysicsForceRequest(
+                100,
+                78,
+                authority.SimulationTick + 1U,
+                ForceMode.Force,
+                PhysicsForceCategory.Recoil,
+                Vector3.back,
+                10f,
+                2);
+
+            Assert.That(queue.TryQueueForce(in stale), Is.False);
+            Assert.That(queue.TryQueueForce(in future), Is.False);
+            Assert.That(queue.TryQueueForce(in current), Is.True);
+            Assert.That(queue.PendingCount, Is.EqualTo(1));
+        }
+
         private PhysicsForceRequest CreateRequest(Vector3 force, float cap, int key)
         {
             return new PhysicsForceRequest(

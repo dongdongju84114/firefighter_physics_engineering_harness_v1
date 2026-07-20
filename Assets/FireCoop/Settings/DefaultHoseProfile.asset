@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 673628c4dec27413db49df4181d58ece, type: 3}
+  m_Name: DefaultHoseProfile
+  m_EditorClassIdentifier: FireCoop.Hose::FireCoop.Hose.HoseProfile
+  pressureRiseRate: 1.5
+  pressureFallRate: 2.5
+  inputTimeoutSeconds: 0.5
+  maximumFlow: 1
+  maximumRecoilForce: 220
+  pressureToRecoilCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  castRange: 12
+  castRadius: 0.08
+  castSubstepCount: 3
+  castBufferCapacity: 64
+  dosePerSecond: 0.5
+  physicalHitImpulse: 0
+  queryLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maximumReceiversPerTick: 16
+  wobbleAmplitudeDegrees: 2
+  wobbleFrequencyHz: 1.5
+  wobbleSeed: 13879
+  hoseChainEnabled: 0
+  hoseSegmentCount: 6
+  hoseSegmentMass: 1.5
+  hoseSegmentAngularLimitDegrees: 30
+  hoseSegmentSpring: 800
+  hoseSegmentDamper: 80
+  hoseSegmentMaximumForce: 1500
+  hoseSegmentSolverIterations: 12
+  hoseSegmentSolverVelocityIterations: 6
+  ignoreTwoHopSegmentCollisions: 1

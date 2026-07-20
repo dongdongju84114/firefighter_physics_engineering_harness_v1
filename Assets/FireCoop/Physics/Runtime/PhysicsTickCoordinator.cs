@@ -26,7 +26,12 @@ namespace FireCoop.Physics
         private bool hasSimulationAuthority = true;
 
         private readonly List<Registration> registrations = new List<Registration>(32);
+        private readonly List<Registration> pendingRegistrations = new List<Registration>(8);
+        private readonly List<IPhysicsTickable> pendingUnregistrations =
+            new List<IPhysicsTickable>(8);
         private uint simulationTick;
+        private bool isRunningTick;
+        private bool isChangingAuthority;
 
         public static PhysicsTickCoordinator Instance => instance;
         public bool HasSimulationAuthority => hasSimulationAuthority;
@@ -54,6 +59,8 @@ namespace FireCoop.Physics
         private void OnDestroy()
         {
             registrations.Clear();
+            pendingRegistrations.Clear();
+            pendingUnregistrations.Clear();
             if (instance == this)
             {
                 instance = null;
@@ -72,66 +79,83 @@ namespace FireCoop.Physics
                 return true;
             }
 
-            if (value)
+            if (isRunningTick || isChangingAuthority)
             {
-                hasSimulationAuthority = true;
-                CancelAuthorityLossPreparation();
-                return true;
+                Debug.LogError(
+                    "[PhysicsTickCoordinator] Authority cannot change during a physics tick " +
+                    "or another authority transition.",
+                    this);
+                return false;
             }
 
-            var requiresCleanupTick = false;
-            for (var i = 0; i < registrations.Count; i++)
+            isChangingAuthority = true;
+            try
             {
-                var tickable = registrations[i].Tickable;
-                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                if (value)
                 {
-                    continue;
+                    hasSimulationAuthority = true;
+                    CancelAuthorityLossPreparation();
+                    return true;
                 }
 
-                if (tickable is not IPhysicsAuthorityTransitionListener listener)
+                var requiresCleanupTick = false;
+                for (var i = 0; i < registrations.Count; i++)
                 {
-                    continue;
+                    var tickable = registrations[i].Tickable;
+                    if (IsPendingUnregistration(tickable) ||
+                        (tickable is UnityEngine.Object unityObject && unityObject == null))
+                    {
+                        continue;
+                    }
+
+                    if (tickable is not IPhysicsAuthorityTransitionListener listener)
+                    {
+                        continue;
+                    }
+
+                    requiresCleanupTick |= listener.RequiresAuthorityLossTick;
+                    listener.QueueAuthorityLossCleanup();
                 }
 
-                requiresCleanupTick |= listener.RequiresAuthorityLossTick;
-                listener.QueueAuthorityLossCleanup();
-            }
-
-            if (requiresCleanupTick)
-            {
-                try
+                if (requiresCleanupTick)
                 {
                     RunAuthorityLossCleanupTick(Time.fixedDeltaTime);
                 }
-                catch
-                {
-                    CancelAuthorityLossPreparation();
-                    throw;
-                }
-            }
 
-            for (var i = 0; i < registrations.Count; i++)
+                for (var i = 0; i < registrations.Count; i++)
+                {
+                    var tickable = registrations[i].Tickable;
+                    if (IsPendingUnregistration(tickable) ||
+                        (tickable is UnityEngine.Object unityObject && unityObject == null))
+                    {
+                        continue;
+                    }
+
+                    if (tickable is IPhysicsAuthorityTransitionListener listener &&
+                        !listener.IsAuthorityStateClean)
+                    {
+                        Debug.LogError(
+                            "[PhysicsTickCoordinator] Authority loss was refused because " +
+                            "authoritative state cleanup did not complete.",
+                            this);
+                        CancelAuthorityLossPreparation();
+                        return false;
+                    }
+                }
+
+                hasSimulationAuthority = false;
+                return true;
+            }
+            catch
             {
-                var tickable = registrations[i].Tickable;
-                if (tickable is UnityEngine.Object unityObject && unityObject == null)
-                {
-                    continue;
-                }
-
-                if (tickable is IPhysicsAuthorityTransitionListener listener &&
-                    !listener.IsAuthorityStateClean)
-                {
-                    Debug.LogError(
-                        "[PhysicsTickCoordinator] Authority loss was refused because " +
-                        "authoritative state cleanup did not complete.",
-                        this);
-                    CancelAuthorityLossPreparation();
-                    return false;
-                }
+                CancelAuthorityLossPreparation();
+                throw;
             }
-
-            hasSimulationAuthority = value;
-            return true;
+            finally
+            {
+                isChangingAuthority = false;
+                ApplyPendingRegistrationChanges();
+            }
         }
 
         private void CancelAuthorityLossPreparation()
@@ -155,18 +179,28 @@ namespace FireCoop.Physics
         {
             simulationTick++;
             var context = new PhysicsTickContext(simulationTick, deltaTime, true);
-            for (var i = 0; i < registrations.Count; i++)
+            isRunningTick = true;
+            try
             {
-                var tickable = registrations[i].Tickable;
-                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                for (var i = 0; i < registrations.Count; i++)
                 {
-                    continue;
-                }
+                    var tickable = registrations[i].Tickable;
+                    if (IsPendingUnregistration(tickable) ||
+                        (tickable is UnityEngine.Object unityObject && unityObject == null))
+                    {
+                        continue;
+                    }
 
-                if (tickable is IPhysicsAuthorityTransitionListener listener)
-                {
-                    listener.ExecuteAuthorityLossCleanup(in context);
+                    if (tickable is IPhysicsAuthorityTransitionListener listener)
+                    {
+                        listener.ExecuteAuthorityLossCleanup(in context);
+                    }
                 }
+            }
+            finally
+            {
+                isRunningTick = false;
+                ApplyPendingRegistrationChanges();
             }
         }
 
@@ -180,13 +214,46 @@ namespace FireCoop.Physics
             for (var i = 0; i < registrations.Count; i++)
             {
                 var current = registrations[i];
-                if (ReferenceEquals(current.Tickable, tickable) || current.StableId == stableRegistrationId)
+                if (ReferenceEquals(current.Tickable, tickable))
+                {
+                    if ((isRunningTick || isChangingAuthority) &&
+                        RemovePendingUnregistration(tickable))
+                    {
+                        return true;
+                    }
+
+                    return false;
+                }
+
+                if (current.StableId == stableRegistrationId)
                 {
                     return false;
                 }
             }
 
-            registrations.Add(new Registration(stableRegistrationId, tickable));
+            for (var i = 0; i < pendingRegistrations.Count; i++)
+            {
+                var pending = pendingRegistrations[i];
+                if (ReferenceEquals(pending.Tickable, tickable) ||
+                    pending.StableId == stableRegistrationId)
+                {
+                    return false;
+                }
+            }
+
+            if (isChangingAuthority)
+            {
+                return false;
+            }
+
+            var registration = new Registration(stableRegistrationId, tickable);
+            if (isRunningTick)
+            {
+                pendingRegistrations.Add(registration);
+                return true;
+            }
+
+            registrations.Add(registration);
             registrations.Sort(CompareRegistrations);
             return true;
         }
@@ -198,6 +265,15 @@ namespace FireCoop.Physics
                 return false;
             }
 
+            for (var i = pendingRegistrations.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(pendingRegistrations[i].Tickable, tickable))
+                {
+                    pendingRegistrations.RemoveAt(i);
+                    return true;
+                }
+            }
+
             for (var i = registrations.Count - 1; i >= 0; i--)
             {
                 if (!ReferenceEquals(registrations[i].Tickable, tickable))
@@ -205,7 +281,18 @@ namespace FireCoop.Physics
                     continue;
                 }
 
-                registrations.RemoveAt(i);
+                if (isRunningTick || isChangingAuthority)
+                {
+                    if (!IsPendingUnregistration(tickable))
+                    {
+                        pendingUnregistrations.Add(tickable);
+                    }
+                }
+                else
+                {
+                    registrations.RemoveAt(i);
+                }
+
                 return true;
             }
 
@@ -219,19 +306,97 @@ namespace FireCoop.Physics
                 throw new ArgumentOutOfRangeException(nameof(deltaTime));
             }
 
+            if (isRunningTick || isChangingAuthority)
+            {
+                throw new InvalidOperationException(
+                    "Physics ticks cannot be run reentrantly or during an authority transition.");
+            }
+
             simulationTick++;
             var context = new PhysicsTickContext(simulationTick, deltaTime, hasSimulationAuthority);
-
-            for (var i = 0; i < registrations.Count; i++)
+            isRunningTick = true;
+            try
             {
-                var tickable = registrations[i].Tickable;
-                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                for (var i = 0; i < registrations.Count; i++)
+                {
+                    var tickable = registrations[i].Tickable;
+                    if (IsPendingUnregistration(tickable) ||
+                        (tickable is UnityEngine.Object unityObject && unityObject == null))
+                    {
+                        continue;
+                    }
+
+                    tickable.PhysicsTick(in context);
+                }
+            }
+            finally
+            {
+                isRunningTick = false;
+                ApplyPendingRegistrationChanges();
+            }
+        }
+
+        private bool IsPendingUnregistration(IPhysicsTickable tickable)
+        {
+            for (var i = 0; i < pendingUnregistrations.Count; i++)
+            {
+                if (ReferenceEquals(pendingUnregistrations[i], tickable))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool RemovePendingUnregistration(IPhysicsTickable tickable)
+        {
+            for (var i = pendingUnregistrations.Count - 1; i >= 0; i--)
+            {
+                if (!ReferenceEquals(pendingUnregistrations[i], tickable))
                 {
                     continue;
                 }
 
-                tickable.PhysicsTick(in context);
+                pendingUnregistrations.RemoveAt(i);
+                return true;
             }
+
+            return false;
+        }
+
+        private void ApplyPendingRegistrationChanges()
+        {
+            for (var pendingIndex = 0;
+                 pendingIndex < pendingUnregistrations.Count;
+                 pendingIndex++)
+            {
+                var tickable = pendingUnregistrations[pendingIndex];
+                for (var registrationIndex = registrations.Count - 1;
+                     registrationIndex >= 0;
+                     registrationIndex--)
+                {
+                    if (ReferenceEquals(registrations[registrationIndex].Tickable, tickable))
+                    {
+                        registrations.RemoveAt(registrationIndex);
+                        break;
+                    }
+                }
+            }
+
+            pendingUnregistrations.Clear();
+            if (pendingRegistrations.Count == 0)
+            {
+                return;
+            }
+
+            for (var i = 0; i < pendingRegistrations.Count; i++)
+            {
+                registrations.Add(pendingRegistrations[i]);
+            }
+
+            pendingRegistrations.Clear();
+            registrations.Sort(CompareRegistrations);
         }
 
         private static int CompareRegistrations(Registration left, Registration right)

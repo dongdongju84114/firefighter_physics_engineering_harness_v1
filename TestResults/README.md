@@ -3,7 +3,7 @@
 - 실행 일시: 2026-07-20 (Asia/Seoul)
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
-- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip
+- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil
 - 고정 seed: `20260720`
 
 ## 순차 실행 결과
@@ -12,8 +12,36 @@
 |---|---:|---:|---|
 | Step 1 | 24 / 24 | 7 / 7 | `editmode.xml`, `playmode.xml` |
 | Step 2 누적 회귀 | 35 / 35 | 25 / 25 | `editmode-step2.xml`, `playmode-step2.xml` |
+| Step 3 누적 회귀 | 59 / 59 | 37 / 37 | `editmode-step3.xml`, `playmode-step3.xml` |
 
-Step 2 누적 회귀에는 Step 1 테스트가 모두 포함된다. Step 2에서 추가된 테스트는 EditMode 11개, PlayMode 18개다.
+Step 3 누적 회귀에는 Step 1~2 테스트가 모두 포함된다. Step 3에서 추가된 테스트는 EditMode 24개, PlayMode 12개다.
+
+## Step 3 측정값
+
+- free nozzle `4`개 × 실제 `Physics.Simulate` `36,000` tick, 600 tick 간격 finite checkpoint 60회: 통과
+- authoritative hose steady `RunSingleTick` 2,000회 managed allocation: `0 B`
+- duplicate recoil source / checkpoint non-finite state: `0 / 0`
+- kinematic fixture one-hand / two-hand angular displacement P95: `168.2927° / 1.4836°`
+- 양손 release 후 30 tick recoil 이탈 거리: `9.7275 m`
+- pressure 0 recoil/dose, recoil 방향 dot `<= -0.999`: 통과
+- non-authority pressure mutation / recoil / gameplay cast dispatch / 실제 PhysX pose mutation: `0 / 0 / 0 / 0`
+- nozzle/chain authority loss kinematic, pending force cleanup, authority 복귀 dynamic: 통과
+- generated profile/prefab reference, recursive missing MonoScript, registration ID uniqueness: 통과
+
+포함된 Step 3 시나리오:
+
+- pressure rise/fall/partial/timeout/disconnect/non-finite/event throttle
+- recoil curve/direction/cap/application point/offset torque, cross-body source 중복 및 stale/future tick 방지
+- deterministic wobble repeatability/seed/continuity/global Random 불변
+- receiver compound callback 1회, distance/stable-ID order/limit, disable/destroy와 dispatch 중 component-disable 복귀, cast overflow fail-closed
+- optional dynamic receiver impulse의 force queue 적용
+- VFX 추가·제거 dose 불변, pressure 0 line 종료, headless batch 실행
+- kinematic fixture one-hand/two-hand 상대 angular displacement, 동일 recoil magnitude, release 이탈
+- pending force/pressure/nozzle/chain authority cleanup, 실제 non-authority PhysX 차단과 물리 대상 교체 reconfigure 거절
+- profile clamp, 4/6/8 chain validation, joint-loss fail-closed, non-authority disable/reenable, snapshot/spline 분리, default-disabled 6-segment prefab
+- 4-nozzle actual PhysX soak와 managed allocation 측정
+
+아직 자동화하지 않은 Step 3 항목은 enabled chain의 문턱·모서리·계단 주행 및 anchor-error P95 gate, Active Ragdoll 팔·stamina·absolute jitter 통합, 복수 질량/receiver impulse tuning, 장시간 receiver spawn/despawn·pressure/grip 혼합 반복, `HoseSafetyMonitor` diagnostic/rate-limit 전용 검사, Unity Profiler/native allocation과 fixed-step CPU baseline이다.
 
 ## Step 2 측정값
 
@@ -56,6 +84,8 @@ Active latch 중 coordinator 또는 constraint adapter 자체를 hand보다 먼�
 ```text
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step2.xml -logFile TestResults/editmode-step2.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step2.xml -logFile TestResults/playmode-step2.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step3.xml -logFile TestResults/editmode-step3.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step3.xml -logFile TestResults/playmode-step3.log
 ```
 
 머신별 경로와 라이선스 진단이 들어가는 `.log` 파일은 Git에서 제외하고 NUnit XML만 결과물로 보관한다.

@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
+using FireCoop.Core.Hose;
 using FireCoop.Core.Interaction;
+using FireCoop.Hose;
 using FireCoop.Interaction;
 using FireCoop.Physics;
 using FireCoop.Ragdoll;
@@ -20,6 +22,8 @@ namespace FireCoop.Editor
         private const string WorldPrefabPath = PrefabsFolder + "/FireCoopPhysicsWorld.prefab";
         private const string GripProfilePath = SettingsFolder + "/DefaultGripProfile.asset";
         private const string GripHarnessPrefabPath = PrefabsFolder + "/DualHandGripHarness.prefab";
+        private const string HoseProfilePath = SettingsFolder + "/DefaultHoseProfile.asset";
+        private const string HoseHarnessPrefabPath = PrefabsFolder + "/HoseNozzleHarness.prefab";
 
         [MenuItem("FireCoop/Bootstrap/Create Step 1 Assets")]
         public static void CreateStep1Assets()
@@ -55,6 +59,24 @@ namespace FireCoop.Editor
             Debug.Log(
                 $"[HARNESS_STEP2] Created profile and prefab: " +
                 $"{GripProfilePath}, {GripHarnessPrefabPath}");
+        }
+
+        [MenuItem("FireCoop/Bootstrap/Create Step 3 Assets")]
+        public static void CreateStep3Assets()
+        {
+            EnsureFolder(SettingsFolder);
+            EnsureFolder(PrefabsFolder);
+
+            var gripProfile = LoadOrCreateAsset<GripProfile>(GripProfilePath);
+            var hoseProfile = LoadOrCreateAsset<HoseProfile>(HoseProfilePath);
+            EditorUtility.SetDirty(gripProfile);
+            EditorUtility.SetDirty(hoseProfile);
+            CreateHoseHarnessPrefab(gripProfile, hoseProfile);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log(
+                $"[HARNESS_STEP3] Created profile and prefab: " +
+                $"{HoseProfilePath}, {HoseHarnessPrefabPath}");
         }
 
         private static BoneDriveProfile LoadOrCreateProfile(
@@ -262,6 +284,280 @@ namespace FireCoop.Editor
             {
                 UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        private static void CreateHoseHarnessPrefab(
+            GripProfile gripProfile,
+            HoseProfile hoseProfile)
+        {
+            var root = new GameObject("HoseNozzleHarness");
+            root.SetActive(false);
+            try
+            {
+                var coordinator = root.AddComponent<PhysicsTickCoordinator>();
+                coordinator.SetSimulationAuthority(true);
+                var forceQueue = root.AddComponent<PhysicsForceQueue>();
+                forceQueue.Initialize(coordinator, 128);
+                var diagnostics = root.AddComponent<PhysicsDiagnosticsHub>();
+                var gripRegistry = root.AddComponent<GripTargetRegistry>();
+                gripRegistry.ConfigureDiagnostics(diagnostics);
+                var ignoreRegistry = root.AddComponent<CollisionIgnoreRegistry>();
+                var dualCoordinator = root.AddComponent<DualGripCoordinator>();
+                dualCoordinator.Configure(coordinator, diagnostics, 3490);
+                var receiverRegistry = root.AddComponent<FluidReceiverRegistry>();
+                receiverRegistry.ConfigureDiagnostics(diagnostics);
+
+                CreateHarnessHand(
+                    "LeftHand",
+                    HandSide.Left,
+                    new Vector3(-0.25f, 1f, 0f),
+                    3501,
+                    root.transform,
+                    gripProfile,
+                    coordinator,
+                    diagnostics,
+                    gripRegistry,
+                    ignoreRegistry,
+                    dualCoordinator);
+                CreateHarnessHand(
+                    "RightHand",
+                    HandSide.Right,
+                    new Vector3(0.25f, 1f, 0f),
+                    3502,
+                    root.transform,
+                    gripProfile,
+                    coordinator,
+                    diagnostics,
+                    gripRegistry,
+                    ignoreRegistry,
+                    dualCoordinator);
+
+                var nozzleObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                nozzleObject.name = "DynamicNozzle";
+                nozzleObject.transform.SetParent(root.transform, false);
+                nozzleObject.transform.localPosition = new Vector3(0f, 1f, 0f);
+                nozzleObject.transform.localScale = new Vector3(0.35f, 0.22f, 0.8f);
+                var nozzleBody = nozzleObject.AddComponent<Rigidbody>();
+                nozzleBody.mass = 2f;
+                nozzleBody.useGravity = false;
+                nozzleBody.linearDamping = 0.5f;
+                nozzleBody.angularDamping = 1.5f;
+                nozzleBody.maxAngularVelocity = 30f;
+                nozzleBody.solverIterations = 16;
+                nozzleBody.solverVelocityIterations = 8;
+                nozzleBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                var nozzleCollider = nozzleObject.GetComponent<BoxCollider>();
+                var outlet = CreateChild("Outlet", nozzleObject.transform);
+                outlet.localPosition = new Vector3(0f, 0.12f, 0.5f);
+
+                var leftGripPoint = CreateChild("LeftGripPoint", nozzleObject.transform);
+                leftGripPoint.localPosition = new Vector3(-0.2f, 0f, -0.08f);
+                var leftPoint = new GripPoint();
+                leftPoint.Configure(leftGripPoint, nozzleCollider, 1, 0, Vector3.up);
+                var rightGripPoint = CreateChild("RightGripPoint", nozzleObject.transform);
+                rightGripPoint.localPosition = new Vector3(0.2f, 0f, -0.08f);
+                var rightPoint = new GripPoint();
+                rightPoint.Configure(rightGripPoint, nozzleCollider, 2, 0, Vector3.up);
+
+                var gripPolicy = new GripPolicy(
+                    true,
+                    true,
+                    true,
+                    false,
+                    false,
+                    true,
+                    20f,
+                    20,
+                    1f,
+                    1f);
+                var grippable = nozzleObject.AddComponent<GrippableBody>();
+                grippable.Configure(
+                    3001UL,
+                    nozzleBody,
+                    new Collider[] { nozzleCollider },
+                    in gripPolicy,
+                    new[] { leftPoint, rightPoint },
+                    3001UL,
+                    gripRegistry);
+
+                var pressure = nozzleObject.AddComponent<HosePressureController>();
+                pressure.Configure(
+                    hoseProfile,
+                    coordinator,
+                    diagnostics,
+                    HoseConnectionState.Connected,
+                    3510);
+                var nozzle = nozzleObject.AddComponent<HoseNozzle>();
+                nozzle.Configure(
+                    3001UL,
+                    nozzleBody,
+                    outlet,
+                    pressure,
+                    grippable,
+                    diagnostics,
+                    forceQueue,
+                    coordinator,
+                    3001,
+                    13001,
+                    3515);
+                var recoil = nozzleObject.AddComponent<HoseNozzleRecoil>();
+                recoil.Configure(nozzle, hoseProfile, coordinator, diagnostics, 3511);
+                var caster = nozzleObject.AddComponent<FluidJetGameplayCaster>();
+                caster.Configure(
+                    nozzle,
+                    hoseProfile,
+                    receiverRegistry,
+                    coordinator,
+                    diagnostics,
+                    FluidType.Water,
+                    3512);
+                var gripAdapter = nozzleObject.AddComponent<HoseNozzleGrippableAdapter>();
+                gripAdapter.Configure(nozzle, grippable);
+                var line = nozzleObject.AddComponent<LineRenderer>();
+                line.useWorldSpace = true;
+                line.startWidth = 0.03f;
+                line.endWidth = 0.01f;
+                line.enabled = false;
+                var vfx = nozzleObject.AddComponent<FluidJetVfxPresenter>();
+                vfx.Configure(caster, line);
+
+                var optionalChain = CreateOptionalHoseChain(
+                    root.transform,
+                    nozzleBody,
+                    hoseProfile,
+                    coordinator,
+                    diagnostics);
+                var safety = nozzleObject.AddComponent<HoseSafetyMonitor>();
+                safety.Configure(
+                    pressure,
+                    nozzle,
+                    recoil,
+                    optionalChain,
+                    forceQueue,
+                    coordinator,
+                    diagnostics,
+                    3514);
+
+                CreateFluidReceiverProbe(root.transform, receiverRegistry);
+
+                root.SetActive(true);
+                PrefabUtility.SaveAsPrefabAsset(root, HoseHarnessPrefabPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static HoseChainController CreateOptionalHoseChain(
+            Transform parent,
+            Rigidbody nozzleBody,
+            HoseProfile profile,
+            PhysicsTickCoordinator coordinator,
+            PhysicsDiagnosticsHub diagnostics)
+        {
+            var chainRoot = CreateChild("OptionalHoseChain_DisabledByDefault", parent);
+            chainRoot.gameObject.SetActive(false);
+            var count = profile.HoseSegmentCount;
+            var bodies = new Rigidbody[count];
+            var colliders = new Collider[count];
+            var joints = new ConfigurableJoint[count - 1];
+            ConfigurableJoint attachmentJoint = null;
+            for (var i = 0; i < count; i++)
+            {
+                var segmentObject = new GameObject($"Segment_{i + 1:00}");
+                segmentObject.transform.SetParent(chainRoot, false);
+                segmentObject.transform.localPosition = new Vector3(
+                    0f,
+                    1f,
+                    -0.7f - 0.6f * i);
+                var collider = segmentObject.AddComponent<CapsuleCollider>();
+                collider.direction = 2;
+                collider.radius = 0.08f;
+                collider.height = 0.6f;
+                var body = segmentObject.AddComponent<Rigidbody>();
+                body.mass = profile.HoseSegmentMass;
+                body.linearDamping = 0.2f;
+                body.angularDamping = 1f;
+                body.solverIterations = profile.HoseSegmentSolverIterations;
+                body.solverVelocityIterations = profile.HoseSegmentSolverVelocityIterations;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                bodies[i] = body;
+                colliders[i] = collider;
+
+                var joint = segmentObject.AddComponent<ConfigurableJoint>();
+                joint.connectedBody = i == 0 ? nozzleBody : bodies[i - 1];
+                joint.autoConfigureConnectedAnchor = false;
+                joint.anchor = new Vector3(0f, 0f, 0.3f);
+                var worldAnchor = joint.transform.TransformPoint(joint.anchor);
+                joint.connectedAnchor = joint.connectedBody.transform.InverseTransformPoint(
+                    worldAnchor);
+                joint.xMotion = ConfigurableJointMotion.Locked;
+                joint.yMotion = ConfigurableJointMotion.Locked;
+                joint.zMotion = ConfigurableJointMotion.Locked;
+                joint.angularXMotion = ConfigurableJointMotion.Limited;
+                joint.angularYMotion = ConfigurableJointMotion.Limited;
+                joint.angularZMotion = ConfigurableJointMotion.Limited;
+                SetAngularLimits(joint, profile.HoseSegmentAngularLimitDegrees);
+                joint.rotationDriveMode = RotationDriveMode.Slerp;
+                var drive = joint.slerpDrive;
+                drive.positionSpring = profile.HoseSegmentSpring;
+                drive.positionDamper = profile.HoseSegmentDamper;
+                drive.maximumForce = profile.HoseSegmentMaximumForce;
+                joint.slerpDrive = drive;
+                joint.enableCollision = false;
+                joint.projectionMode = JointProjectionMode.PositionAndRotation;
+                joint.projectionDistance = 0.05f;
+                joint.projectionAngle = 10f;
+                if (i > 0)
+                {
+                    joints[i - 1] = joint;
+                }
+                else
+                {
+                    attachmentJoint = joint;
+                }
+            }
+
+            var controller = chainRoot.gameObject.AddComponent<HoseChainController>();
+            controller.Configure(
+                profile,
+                bodies,
+                joints,
+                colliders,
+                coordinator,
+                diagnostics,
+                3513,
+                attachmentJoint);
+            var line = chainRoot.gameObject.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.startWidth = 0.1f;
+            line.endWidth = 0.1f;
+            line.enabled = false;
+            var presenter = chainRoot.gameObject.AddComponent<HoseChainSplinePresenter>();
+            presenter.Configure(controller, line, 4);
+            chainRoot.gameObject.SetActive(profile.HoseChainEnabled);
+            return controller;
+        }
+
+        private static void CreateFluidReceiverProbe(
+            Transform parent,
+            FluidReceiverRegistry registry)
+        {
+            var receiverObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            receiverObject.name = "FluidReceiverProbe";
+            receiverObject.transform.SetParent(parent, false);
+            receiverObject.transform.localPosition = new Vector3(0f, 1f, 6f);
+            receiverObject.transform.localScale = new Vector3(3f, 3f, 0.2f);
+            var receiverCollider = receiverObject.GetComponent<BoxCollider>();
+            var receiver = receiverObject.AddComponent<FluidReceiverProbe>();
+            receiver.Configure(4001UL);
+            var binding = receiverObject.AddComponent<FluidReceiverBinding>();
+            binding.Configure(
+                receiver,
+                new Collider[] { receiverCollider },
+                new[] { 1 },
+                registry);
         }
 
         private static void CreateHarnessHand(
