@@ -28,6 +28,15 @@ namespace FireCoop.Core.Physics
         uint SimulationTick { get; }
     }
 
+    public interface IPhysicsAuthorityTransitionListener
+    {
+        bool RequiresAuthorityLossTick { get; }
+        bool IsAuthorityStateClean { get; }
+        void QueueAuthorityLossCleanup();
+        void ExecuteAuthorityLossCleanup(in PhysicsTickContext context);
+        void CancelAuthorityLossCleanup();
+    }
+
     public interface IExternalForceReceiver
     {
         bool TryQueueForce(in PhysicsForceRequest request);

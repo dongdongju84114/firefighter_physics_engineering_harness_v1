@@ -65,9 +65,109 @@ namespace FireCoop.Physics
             RunSingleTick(Time.fixedDeltaTime);
         }
 
-        public void SetSimulationAuthority(bool value)
+        public bool SetSimulationAuthority(bool value)
         {
+            if (hasSimulationAuthority == value)
+            {
+                return true;
+            }
+
+            if (value)
+            {
+                hasSimulationAuthority = true;
+                CancelAuthorityLossPreparation();
+                return true;
+            }
+
+            var requiresCleanupTick = false;
+            for (var i = 0; i < registrations.Count; i++)
+            {
+                var tickable = registrations[i].Tickable;
+                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                {
+                    continue;
+                }
+
+                if (tickable is not IPhysicsAuthorityTransitionListener listener)
+                {
+                    continue;
+                }
+
+                requiresCleanupTick |= listener.RequiresAuthorityLossTick;
+                listener.QueueAuthorityLossCleanup();
+            }
+
+            if (requiresCleanupTick)
+            {
+                try
+                {
+                    RunAuthorityLossCleanupTick(Time.fixedDeltaTime);
+                }
+                catch
+                {
+                    CancelAuthorityLossPreparation();
+                    throw;
+                }
+            }
+
+            for (var i = 0; i < registrations.Count; i++)
+            {
+                var tickable = registrations[i].Tickable;
+                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                {
+                    continue;
+                }
+
+                if (tickable is IPhysicsAuthorityTransitionListener listener &&
+                    !listener.IsAuthorityStateClean)
+                {
+                    Debug.LogError(
+                        "[PhysicsTickCoordinator] Authority loss was refused because " +
+                        "authoritative state cleanup did not complete.",
+                        this);
+                    CancelAuthorityLossPreparation();
+                    return false;
+                }
+            }
+
             hasSimulationAuthority = value;
+            return true;
+        }
+
+        private void CancelAuthorityLossPreparation()
+        {
+            for (var i = 0; i < registrations.Count; i++)
+            {
+                var tickable = registrations[i].Tickable;
+                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                {
+                    continue;
+                }
+
+                if (tickable is IPhysicsAuthorityTransitionListener listener)
+                {
+                    listener.CancelAuthorityLossCleanup();
+                }
+            }
+        }
+
+        private void RunAuthorityLossCleanupTick(float deltaTime)
+        {
+            simulationTick++;
+            var context = new PhysicsTickContext(simulationTick, deltaTime, true);
+            for (var i = 0; i < registrations.Count; i++)
+            {
+                var tickable = registrations[i].Tickable;
+                if (tickable is UnityEngine.Object unityObject && unityObject == null)
+                {
+                    continue;
+                }
+
+                if (tickable is IPhysicsAuthorityTransitionListener listener)
+                {
+                    listener.ExecuteAuthorityLossCleanup(in context);
+                }
+            }
         }
 
         public bool Register(IPhysicsTickable tickable, int stableRegistrationId)

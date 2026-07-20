@@ -4,7 +4,8 @@
   "references": [
     "FireCoop.Core",
     "FireCoop.Physics",
-    "FireCoop.Ragdoll"
+    "FireCoop.Ragdoll",
+    "FireCoop.Interaction"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bef0acc119354c808cac1cd052f9e38, type: 3}
+  m_Name: DefaultGripProfile
+  m_EditorClassIdentifier: FireCoop.Interaction::FireCoop.Interaction.GripProfile
+  scanRadius: 0.2
+  maximumGripDistance: 0.45
+  scanBufferSize: 32
+  scanLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  lineOfSightLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  primaryMaximumForce: 1200
+  primaryMaximumTorque: 120
+  secondaryLinearLimit: 0.05
+  secondarySpring: 3500
+  secondaryDamper: 180
+  secondaryMaximumForce: 600
+  allowedAnchorError: 0.05
+  loadFilterFrequencyHz: 12
+  safeLoad: 0.65
+  hardOverload: 0.95
+  overloadConsecutiveTicks: 4
+  staminaCapacity: 100
+  staminaDrainRate: 25
+  staminaRecoveryRate: 20
+  cooldownSeconds: 0.25
+  severeAnchorError: 0.15
+  severeErrorConsecutiveTicks: 3
+  ignoreTargetCollision: 1
+  allowStaticWorld: 1

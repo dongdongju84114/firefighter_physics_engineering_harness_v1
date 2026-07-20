@@ -5,6 +5,7 @@
     "FireCoop.Core",
     "FireCoop.Physics",
     "FireCoop.Ragdoll",
+    "FireCoop.Interaction",
     "FireCoop.Editor"
   ],
   "includePlatforms": [
