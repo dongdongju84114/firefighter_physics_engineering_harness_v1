@@ -15,8 +15,15 @@
 | Step 3 누적 회귀 | 59 / 59 | 37 / 37 | `editmode-step3.xml`, `playmode-step3.xml` |
 | Step 4 누적 회귀 | 82 / 82 | 44 / 44 | `editmode-step4.xml`, `playmode-step4.xml` |
 | Step 5 누적 회귀 | 110 / 110 | 52 / 52 | `editmode-step5.xml`, `playmode-step5.xml` |
+| Unity 실행 데모 누적 회귀 | 111 / 111 | 53 / 53 | `editmode-full.xml`, `playmode-full.xml` |
 
 Step 5 누적 회귀에는 Step 1~4 테스트가 모두 포함된다. Step 5에서 추가된 테스트는 EditMode 28개, PlayMode 8개다.
+
+Unity 실행 데모에서 추가한 EditMode 1개는 scene/build 설정, prefab reference와 missing
+script를 검사한다. PlayMode 1개는 Step 1~5를 순서대로 로드해 각 단계를 실제 fixed tick까지
+유지하고, 활성 `PhysicsTickCoordinator` 1개, stage readiness, local loopback peer 4개와 종료 후
+singleton/global time 복원을 검사한다. 별도 macOS Development Player 빌드도 5단계 자동
+스모크를 종료 코드 `0`과 `[HARNESS_DEMO_SMOKE_PASS]`로 통과했다.
 
 ## Step 5 측정값
 
@@ -139,6 +146,10 @@ Active latch 중 coordinator 또는 constraint adapter 자체를 hand보다 먼�
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step4.xml -logFile TestResults/playmode-step4.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step5.xml -logFile TestResults/editmode-step5.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step5.xml -logFile TestResults/playmode-step5.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-full.xml -logFile TestResults/editmode-full.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-full.xml -logFile TestResults/playmode-full.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -executeMethod FireCoop.Editor.FireCoopPlayableBootstrap.BuildMacOSPlayer -logFile TestResults/player-build.log -quit
+Builds/FireCoopHarness.app/Contents/MacOS/FireCoop\ Physics\ Harness -batchmode -nographics -fireCoopSmoke -logFile TestResults/player-smoke.log
 ```
 
 머신별 경로와 라이선스 진단이 들어가는 `.log` 파일은 Git에서 제외하고 NUnit XML만 결과물로 보관한다.

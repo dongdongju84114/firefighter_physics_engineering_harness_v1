@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/FireCoop/Scenes/FireCoopHarnessDemo.unity
+    guid: c293e8e235fb9403aa5b33f06ed01a63
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

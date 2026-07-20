@@ -9,7 +9,8 @@
     "FireCoop.Hose",
     "FireCoop.Surface",
     "FireCoop.Networking",
-    "FireCoop.Steam"
+    "FireCoop.Steam",
+    "FireCoop.Demo"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

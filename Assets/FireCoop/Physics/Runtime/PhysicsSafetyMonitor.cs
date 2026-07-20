@@ -40,6 +40,7 @@ namespace FireCoop.Physics
 
         private void Awake()
         {
+            ResetRuntimeState();
             coordinator ??= PhysicsTickCoordinator.Instance;
         }
 
@@ -67,14 +68,21 @@ namespace FireCoop.Physics
             bodies = monitoredBodies ?? System.Array.Empty<Rigidbody>();
             joints = monitoredJoints ?? System.Array.Empty<ConfigurableJoint>();
             diagnostics = diagnosticsSink;
+            ResetRuntimeState();
+            coordinator = tickCoordinator ?? coordinator ?? PhysicsTickCoordinator.Instance;
+            TryRegister();
+        }
+
+        private void ResetRuntimeState()
+        {
+            bodies ??= System.Array.Empty<Rigidbody>();
+            joints ??= System.Array.Empty<ConfigurableJoint>();
             anchorFailureCounters = new int[joints.Length];
             nonAuthorityPositions = new Vector3[bodies.Length];
             nonAuthorityRotations = new Quaternion[bodies.Length];
             nonAuthoritySnapshotValid = false;
             HasHardFailure = false;
             MaximumObservedAnchorError = 0f;
-            coordinator = tickCoordinator ?? coordinator ?? PhysicsTickCoordinator.Instance;
-            TryRegister();
         }
 
         public void PhysicsTick(in PhysicsTickContext context)

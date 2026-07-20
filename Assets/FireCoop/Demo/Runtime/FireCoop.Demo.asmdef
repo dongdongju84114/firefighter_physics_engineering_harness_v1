@@ -1,0 +1,23 @@
+{
+  "name": "FireCoop.Demo",
+  "rootNamespace": "FireCoop.Demo",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics",
+    "FireCoop.Ragdoll",
+    "FireCoop.Interaction",
+    "FireCoop.Hose",
+    "FireCoop.Surface",
+    "FireCoop.Networking",
+    "FireCoop.Steam"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

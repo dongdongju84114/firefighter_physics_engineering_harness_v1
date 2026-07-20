@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.0343976">
+  <test-suite type="TestSuite" id="1000" name="FireCoop Physics Harness" fullname="FireCoop Physics Harness" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.034398" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1125" name="FireCoop.Tests.EditMode.dll" fullname="/Users/og/Documents/firefighter_physics_engineering_harness_v1/Library/ScriptAssemblies/FireCoop.Tests.EditMode.dll" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.030434" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="18538" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1126" name="FireCoop" fullname="FireCoop" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.029828" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1127" name="Tests" fullname="FireCoop.Tests" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.028186" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1128" name="EditMode" fullname="FireCoop.Tests.EditMode" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.027685" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1085" name="PlayableHarnessEditModeTests" fullname="FireCoop.Tests.EditMode.PlayableHarnessEditModeTests" classname="FireCoop.Tests.EditMode.PlayableHarnessEditModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.026551" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1086" name="PlayableScene_IsConfiguredAndEnabledForBuild" fullname="FireCoop.Tests.EditMode.PlayableHarnessEditModeTests.PlayableScene_IsConfiguredAndEnabledForBuild" methodname="PlayableScene_IsConfiguredAndEnabledForBuild" classname="FireCoop.Tests.EditMode.PlayableHarnessEditModeTests" runstate="Runnable" seed="1839727081" result="Passed" start-time="2026-07-20 10:07:53Z" end-time="2026-07-20 10:07:53Z" duration="0.022137" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: /Users/og/Documents/firefighter_physics_engineering_harness_v1/TestResults/editmode-playable.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

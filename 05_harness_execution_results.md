@@ -7,7 +7,7 @@
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
 - 실행 순서: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction → Step 5 Server-Authoritative Networking
-- 최종 상태: **Step 1~5 누적 자동 검증 통과**
+- 최종 상태: **Step 1~5 누적 자동 검증 및 Unity 실행 데모 통과**
 - Step 1 SourceTree commit: `d684c5a` (`[Add] Step 1 Active Ragdoll 물리 기반 구현`)
 - Step 2 SourceTree commit: `0a58152` (`[Add] Step 2 Dual-Hand Grip 상호작용 구현`)
 - Step 3 SourceTree commit: `ccf105a` (`[Add] Step 3 Hose Pressure 및 Recoil 구현`)
@@ -15,6 +15,25 @@
 - SourceTree 처리: Step 5 산출물은 이 문서를 포함한 별도 커밋으로 기록
 
 이 저장소는 `/Users/og/opengallery`와 무관한 독립 Git/Unity 프로젝트다.
+
+## Unity 실행 데모
+
+- 실행 씬: `Assets/FireCoop/Scenes/FireCoopHarnessDemo.unity`
+- Unity 메뉴: `FireCoop > Demo > Open and Play`
+- stage 전환: `1`~`5` 또는 화면 버튼
+- 전환 순서: Active Ragdoll → Dual-Hand Grip → Hose/Recoil → Wet Surface →
+  local Loopback Network
+- 전역 물리 singleton 충돌을 막기 위해 이전 stage를 비활성화·제거한 다음 한 stage만 생성
+- Network stage: 실제 Steam 연결 없이 local host 1 + client 3, connected peer `4 / 4`
+- macOS Development Player: `Builds/FireCoopHarness.app`, universal arm64/x86_64 build PASS
+- Player 자동 스모크: 5개 stage가 각각 coordinator `1`로 fixed tick 실행 후
+  `[HARNESS_DEMO_SMOKE_PASS]`, 종료 코드 `0`
+- 최종 누적 회귀: EditMode `111 / 111`, PlayMode `53 / 53`
+
+전체 suite에서 실행 씬을 실제 fixed tick까지 유지해 기존 `PhysicsSafetyMonitor` prefab의
+직렬화 body/joint 배열과 비직렬화 runtime buffer 길이가 달라지는 잠복 결함을 재현했다.
+`Awake()`에서 runtime buffer를 직렬화 배열 길이에 맞춰 초기화하도록 수정했고, 해당 조건을
+Unity 실행 데모 PlayMode 회귀 테스트에 포함했다.
 
 ## 순차 승격 결과
 

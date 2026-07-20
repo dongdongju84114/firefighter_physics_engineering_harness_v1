@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.1238647">
+  <test-suite type="TestSuite" id="1067" name="FireCoop Physics Harness" fullname="FireCoop Physics Harness" runstate="Runnable" testcasecount="53" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.123865" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1062" name="FireCoop.Tests.PlayMode.dll" fullname="/Users/og/Documents/firefighter_physics_engineering_harness_v1/Library/ScriptAssemblies/FireCoop.Tests.PlayMode.dll" runstate="Runnable" testcasecount="53" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.119109" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="23857" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1063" name="FireCoop" fullname="FireCoop" runstate="Runnable" testcasecount="53" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.118677" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1064" name="Tests" fullname="FireCoop.Tests" runstate="Runnable" testcasecount="53" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.118350" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1065" name="PlayMode" fullname="FireCoop.Tests.PlayMode" runstate="Runnable" testcasecount="53" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.118013" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1052" name="PlayableHarnessPlayModeTests" fullname="FireCoop.Tests.PlayMode.PlayableHarnessPlayModeTests" classname="FireCoop.Tests.PlayMode.PlayableHarnessPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.117181" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1053" name="PlayableScene_CyclesAllHarnessStagesWithoutSingletonLeaks" fullname="FireCoop.Tests.PlayMode.PlayableHarnessPlayModeTests.PlayableScene_CyclesAllHarnessStagesWithoutSingletonLeaks" methodname="PlayableScene_CyclesAllHarnessStagesWithoutSingletonLeaks" classname="FireCoop.Tests.PlayMode.PlayableHarnessPlayModeTests" runstate="Runnable" seed="509853186" result="Passed" start-time="2026-07-20 10:13:33Z" end-time="2026-07-20 10:13:33Z" duration="0.112097" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[HARNESS_DEMO_STAGE_READY] stage=1 name=Active Ragdoll visuals=2 coordinators=1
+[HARNESS_DEMO_STAGE_READY] stage=2 name=Dual-Hand Grip visuals=2 coordinators=1
+[HARNESS_DEMO_STAGE_READY] stage=3 name=Hose / Recoil visuals=2 coordinators=1
+[HARNESS_DEMO_STAGE_READY] stage=4 name=Wet Surface visuals=14 coordinators=1
+[HARNESS_DEMO_STAGE_READY] stage=5 name=Loopback Network visuals=4 coordinators=1
+Saving results to: /Users/og/Documents/firefighter_physics_engineering_harness_v1/TestResults/playmode-playable.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
