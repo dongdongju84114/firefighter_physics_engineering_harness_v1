@@ -8,7 +8,9 @@
     "FireCoop.Interaction",
     "FireCoop.Editor",
     "FireCoop.Hose",
-    "FireCoop.Surface"
+    "FireCoop.Surface",
+    "FireCoop.Networking",
+    "FireCoop.Steam"
   ],
   "includePlatforms": [
     "Editor"

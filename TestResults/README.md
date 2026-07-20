@@ -3,7 +3,7 @@
 - 실행 일시: 2026-07-20 (Asia/Seoul)
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
-- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction
+- 현재 구현·실행 범위: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction → Step 5 Server-Authoritative Networking
 - 고정 seed: `20260720`
 
 ## 순차 실행 결과
@@ -14,8 +14,33 @@
 | Step 2 누적 회귀 | 35 / 35 | 25 / 25 | `editmode-step2.xml`, `playmode-step2.xml` |
 | Step 3 누적 회귀 | 59 / 59 | 37 / 37 | `editmode-step3.xml`, `playmode-step3.xml` |
 | Step 4 누적 회귀 | 82 / 82 | 44 / 44 | `editmode-step4.xml`, `playmode-step4.xml` |
+| Step 5 누적 회귀 | 110 / 110 | 52 / 52 | `editmode-step5.xml`, `playmode-step5.xml` |
 
-Step 4 누적 회귀에는 Step 1~3 테스트가 모두 포함된다. Step 4에서 추가된 테스트는 EditMode 23개, PlayMode 7개다.
+Step 5 누적 회귀에는 Step 1~4 테스트가 모두 포함된다. Step 5에서 추가된 테스트는 EditMode 28개, PlayMode 8개다.
+
+## Step 5 측정값
+
+- latency matrix `36 / 36` 수렴: RTT `0/50/100/150 ms`, loss `0/2/5%`, jitter `0/20/50 ms`, duplicate `20 permille`, reorder `50 permille`
+- matrix maximum convergence: `11 tick`; client candidate hint 대신 server physics query target 게시 확인. hose 수렴은 nested pressure byte 범위다.
+- 30분 상당 production serializer/validator/simulator/state-machine soak: `108,000 tick`, 4 player·4 hose·30 prop·200 wet tile
+- logical soak non-finite / authority violation / dangling ID / queue overflow / leak: 모두 `0`
+- logical cleanup `238`, managed allocation `0 B`, per-player application bandwidth `12,746.33 B/s`
+- actual PhysX soak: `Physics.Simulate` `108,000`회, finite checkpoint `180`, non-finite `0`
+- actual PhysX fixed-step median / P95: `0.0733 / 0.1212 ms`; managed allocation / cleanup leak: `0 B / 0`
+- simulated packet loss `100%`에서 reliable retry 후 late-join ragdoll/grip/hose/wet surface `200`개 full state 전달, pending `0`, disconnect client slot `0`
+- non-authority gameplay/pressure mutation: `0 / 0`
+- generated network profile/prefab reference, stable registration ID, recursive missing MonoScript: 통과
+
+machine-readable 결과:
+
+- `network-step5-metrics.json`: `actualPhysXSoak=false`인 logical 30-minute network hot-path 결과
+- `network-step5-physx-metrics.json`: `actualPhysXSoak=true`인 별도 PhysX 결과
+
+두 soak 모두 벽시계 30분이 아니라 30분 상당 108,000 tick의 압축 실행이다. logical 4 player는 실제 peer/avatar가 아닌 player별 array frame이고, impairment wire matrix는 host+client 1개다. 60 Hz tick ceiling으로 50/150 ms RTT label은 실효 약 66.7/166.7 ms, 20 ms jitter는 약 33.3 ms다.
+
+actual PhysX fixture의 player 4개는 gravity가 꺼진 `Rigidbody + CapsuleCollider` proxy이며 Active Ragdoll/avatar, grip/network, recoil/impulse/wobble 통합체가 아니다. late join의 100% loss는 reliable packet을 retry delay로 모델링한 simulator 조건으로 실제 회선 단절 복구가 아니다. full ragdoll wire decode와 grip/hose/surface 적용을 확인하고 `NetworkRagdollProxy` 적용은 별도 synthetic 2-bone PlayMode 테스트가 담당한다. CPU 수치는 이 Mac의 headless Editor 하네스 측정값이며 target minimum-spec 인증이나 Unity Profiler/native allocation 결과가 아니다. bandwidth는 application payload 합계로 실제 Steam wire overhead를 포함하지 않는다.
+
+설치 package는 `com.unity.multiplayer.center 1.0.1`, `com.unity.test-framework 1.6.0`이다. NGO/Unity Transport/Steam SDK가 없어 새 package를 설치하지 않았고 loopback transport와 null session 경계만 구현했다. prefab은 authority scaffold이며 runtime snapshot/surface cadence와 publisher/consumer는 외부에서 조립해야 한다. 따라서 실제 Steam lobby/relay, concrete framework adapter, host migration, rollback/full client prediction은 포함되지 않는다.
 
 ## Step 4 측정값
 
@@ -112,6 +137,8 @@ Active latch 중 coordinator 또는 constraint adapter 자체를 hand보다 먼�
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step3.xml -logFile TestResults/playmode-step3.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step4.xml -logFile TestResults/editmode-step4.log
 /Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step4.xml -logFile TestResults/playmode-step4.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode-step5.xml -logFile TestResults/editmode-step5.log
+/Applications/Unity/Hub/Editor/6000.3.20f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode-step5.xml -logFile TestResults/playmode-step5.log
 ```
 
 머신별 경로와 라이선스 진단이 들어가는 `.log` 파일은 Git에서 제외하고 NUnit XML만 결과물로 보관한다.

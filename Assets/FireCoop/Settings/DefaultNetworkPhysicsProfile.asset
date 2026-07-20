@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38e2c79e4fdca404e8b732c73301d872, type: 3}
+  m_Name: DefaultNetworkPhysicsProfile
+  m_EditorClassIdentifier: FireCoop.Networking::FireCoop.Networking.NetworkPhysicsProfile
+  physicsRateHz: 60
+  commandSendRateHz: 60
+  snapshotSendRateHz: 20
+  surfaceSendRateHz: 10
+  interpolationDelaySeconds: 0.1
+  maximumCommandAgeSeconds: 0.3
+  maximumFutureCommandTicks: 2
+  snapshotBufferCapacity: 32
+  teleportDistanceThreshold: 3
+  teleportAngleThreshold: 55
+  pendingStateTimeoutSeconds: 2
+  surfaceDeltaThreshold: 0.02
+  rootPositionRange: 512
+  rootPositionPrecision: 0.01
+  linearVelocityRange: 64
+  linearVelocityPrecision: 0.005
+  angularVelocityRange: 128
+  angularVelocityPrecision: 0.005
+  gripAnchorRange: 16
+  gripAnchorPrecision: 0.001
+  maximumRagdollBones: 64
+  maximumPitchMagnitude: 16384

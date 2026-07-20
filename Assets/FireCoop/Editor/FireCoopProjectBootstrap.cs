@@ -4,6 +4,7 @@ using FireCoop.Core.Hose;
 using FireCoop.Core.Interaction;
 using FireCoop.Hose;
 using FireCoop.Interaction;
+using FireCoop.Networking;
 using FireCoop.Physics;
 using FireCoop.Ragdoll;
 using FireCoop.Surface;
@@ -33,6 +34,10 @@ namespace FireCoop.Editor
             SettingsFolder + "/DefaultSurfaceProfile.asset";
         private const string SurfaceHarnessPrefabPath =
             PrefabsFolder + "/WetSurfaceHarness.prefab";
+        private const string NetworkProfilePath =
+            SettingsFolder + "/DefaultNetworkPhysicsProfile.asset";
+        private const string NetworkHarnessPrefabPath =
+            PrefabsFolder + "/NetworkPhysicsHarness.prefab";
         private const string DrySurfaceMaterialPath =
             SurfaceMaterialsFolder + "/SurfaceDry.physicMaterial";
         private const string DampSurfaceMaterialPath =
@@ -169,6 +174,24 @@ namespace FireCoop.Editor
                 "[HARNESS_STEP4] Created materials, profile, and prefab: " +
                 $"{SurfaceMaterialSetPath}, {SurfaceProfilePath}, " +
                 $"{SurfaceHarnessPrefabPath}");
+        }
+
+        [MenuItem("FireCoop/Bootstrap/Create Step 5 Assets")]
+        public static void CreateStep5Assets()
+        {
+            EnsureFolder(SettingsFolder);
+            EnsureFolder(PrefabsFolder);
+
+            var networkProfile = LoadOrCreateAsset<NetworkPhysicsProfile>(
+                NetworkProfilePath);
+            networkProfile.ConfigureForTests();
+            EditorUtility.SetDirty(networkProfile);
+            CreateNetworkHarnessPrefab(networkProfile);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log(
+                "[HARNESS_STEP5] Created profile and prefab: " +
+                $"{NetworkProfilePath}, {NetworkHarnessPrefabPath}");
         }
 
         private static BoneDriveProfile LoadOrCreateProfile(
@@ -620,6 +643,61 @@ namespace FireCoop.Editor
 
                 root.SetActive(true);
                 PrefabUtility.SaveAsPrefabAsset(root, SurfaceHarnessPrefabPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void CreateNetworkHarnessPrefab(NetworkPhysicsProfile networkProfile)
+        {
+            var root = new GameObject("NetworkPhysicsHarness");
+            root.SetActive(false);
+            try
+            {
+                var coordinator = root.AddComponent<PhysicsTickCoordinator>();
+                coordinator.SetSimulationAuthority(true);
+                var diagnostics = root.AddComponent<PhysicsDiagnosticsHub>();
+                var serverAuthority = root.AddComponent<ServerPhysicsAuthority>();
+                var bootstrap = root.AddComponent<NetworkPhysicsHarnessBootstrap>();
+                bootstrap.Configure(
+                    networkProfile,
+                    coordinator,
+                    serverAuthority,
+                    diagnostics,
+                    20260720UL,
+                    4,
+                    true,
+                    5500);
+
+                var serverIdentity = root.AddComponent<NetworkStableId>();
+                if (!serverIdentity.ConfigureForTests(5000UL, 1U))
+                {
+                    throw new InvalidOperationException(
+                        "Step 5 server stable ID configuration failed.");
+                }
+
+                for (var i = 0; i < 4; i++)
+                {
+                    var proxy = new GameObject($"LogicalClientProxy_{i + 1}");
+                    proxy.transform.SetParent(root.transform, false);
+                    proxy.transform.localPosition = new Vector3(i * 1.5f, 1f, 0f);
+                    var body = proxy.AddComponent<Rigidbody>();
+                    body.useGravity = false;
+                    body.isKinematic = true;
+                    body.interpolation = RigidbodyInterpolation.None;
+                    proxy.AddComponent<CapsuleCollider>();
+                    var identity = proxy.AddComponent<NetworkStableId>();
+                    if (!identity.ConfigureForTests((ulong)(5101 + i), 1U))
+                    {
+                        throw new InvalidOperationException(
+                            $"Step 5 client {i + 1} stable ID configuration failed.");
+                    }
+                }
+
+                root.SetActive(true);
+                PrefabUtility.SaveAsPrefabAsset(root, NetworkHarnessPrefabPath);
             }
             finally
             {

@@ -1,0 +1,17 @@
+{
+  "name": "FireCoop.Steam",
+  "rootNamespace": "FireCoop.Steam",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Networking"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

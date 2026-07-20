@@ -1,0 +1,18 @@
+{
+  "scenario": "actual_physx_step5_soak",
+  "actualPhysXSoak": true,
+  "playerFixture": "bare Rigidbody and CapsuleCollider proxies; no active ragdoll or avatar controller",
+  "players": 4,
+  "hoses": 4,
+  "props": 30,
+  "wetTiles": 200,
+  "actualPhysicsTicks": 108000,
+  "finiteCheckpoints": 180,
+  "nonFiniteCount": 0,
+  "steadyManagedAllocationBytes": 0,
+  "fixedStepMedianMilliseconds": 0.0733,
+  "fixedStepP95Milliseconds": 0.1212,
+  "medianBudgetMilliseconds": 4.0,
+  "p95BudgetMilliseconds": 8.0,
+  "cleanupLeakCount": 0
+}

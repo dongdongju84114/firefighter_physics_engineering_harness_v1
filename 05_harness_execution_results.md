@@ -6,27 +6,135 @@
 - 프로젝트: 독립 Unity 프로젝트 `/Users/og/Documents/firefighter_physics_engineering_harness_v1`
 - Unity: `6000.3.20f1` Apple Silicon
 - Test Framework: `1.6.0`
-- 실행 순서: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction
-- 최종 상태: **Step 1~4 누적 자동 검증 통과**
+- 실행 순서: Step 1 Active Ragdoll → Step 2 Dual-Hand Grip → Step 3 Hose/Pressure/Recoil → Step 4 Wet Surface/Friction → Step 5 Server-Authoritative Networking
+- 최종 상태: **Step 1~5 누적 자동 검증 통과**
 - Step 1 SourceTree commit: `d684c5a` (`[Add] Step 1 Active Ragdoll 물리 기반 구현`)
 - Step 2 SourceTree commit: `0a58152` (`[Add] Step 2 Dual-Hand Grip 상호작용 구현`)
 - Step 3 SourceTree commit: `ccf105a` (`[Add] Step 3 Hose Pressure 및 Recoil 구현`)
-- SourceTree 처리: Step 4 산출물은 이 문서를 포함한 별도 커밋으로 기록
-- 다음 상태: Step 5 승격
+- Step 4 SourceTree commit: `1fd8cb0` (`[Add] Step 4 Wet Surface 동적 마찰 구현`)
+- SourceTree 처리: Step 5 산출물은 이 문서를 포함한 별도 커밋으로 기록
 
 이 저장소는 `/Users/og/opengallery`와 무관한 독립 Git/Unity 프로젝트다.
 
 ## 순차 승격 결과
 
-| 절차 | Step 1 | Step 2 | Step 3 | Step 4 | 근거 |
-|---|---|---|---|---|---|
-| Compile | PASS | PASS | PASS | PASS | Unity batch import/compile 종료 코드 0, C# error 0 |
-| EditMode | 24 / 24 | 35 / 35 누적 | 59 / 59 누적 | 82 / 82 누적 | Step 4 신규 23개와 Step 1~3 회귀 59개 |
-| PlayMode | 7 / 7 | 25 / 25 누적 | 37 / 37 누적 | 44 / 44 누적 | Step 4 신규 7개와 Step 1~3 회귀 37개 |
-| Managed GC counter | PASS | PASS | PASS | PASS | surface coordinator/scheduler steady `RunSingleTick` 2,000회 managed allocation 0 B |
-| 구현된 직접 safety gate | PASS | PASS | PASS | PASS | finite checkpoint, material asset 불변, runtime material instance 증가 0 |
-| profile/prefab | PASS | PASS | PASS | PASS | Step별 profile과 self-contained harness prefab 생성·직렬화 검증 |
-| SourceTree commit | `d684c5a` | `0a58152` | `ccf105a` | 이 커밋 | 단계별 결과물을 별도 SourceTree commit으로 기록 |
+| 절차 | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | 근거 |
+|---|---|---|---|---|---|---|
+| Compile | PASS | PASS | PASS | PASS | PASS | Unity batch import/compile 종료 코드 0, C# error 0 |
+| EditMode | 24 / 24 | 35 / 35 누적 | 59 / 59 누적 | 82 / 82 누적 | 110 / 110 누적 | Step 5 신규 28개와 Step 1~4 회귀 82개 |
+| PlayMode | 7 / 7 | 25 / 25 누적 | 37 / 37 누적 | 44 / 44 누적 | 52 / 52 누적 | Step 5 신규 8개와 Step 1~4 회귀 44개 |
+| Managed GC counter | PASS | PASS | PASS | PASS | PASS | Step 5 logical soak와 actual PhysX soak steady managed allocation 각각 0 B |
+| 구현된 직접 safety gate | PASS | PASS | PASS | PASS | PASS | authority mutation, non-finite, queue overflow, dangling ID, cleanup leak 모두 0 |
+| profile/prefab | PASS | PASS | PASS | PASS | PASS | Step별 profile과 self-contained harness prefab 생성·직렬화 검증 |
+| SourceTree commit | `d684c5a` | `0a58152` | `ccf105a` | `1fd8cb0` | 이 커밋 | 단계별 결과물을 별도 SourceTree commit으로 기록 |
+
+## Step 5 구현 범위
+
+`03_codex_micro_prompts.md`의 Step 5 범위를 설치된 stack에 맞춰 구현했다.
+
+### 발견한 network/Steam stack
+
+- 설치 package: `com.unity.multiplayer.center 1.0.1`, `com.unity.test-framework 1.6.0`
+- NGO, Unity Transport, Mirror, FishNet, Photon: 설치되지 않음
+- Steamworks.NET, Facepunch Steamworks 및 Steam transport SDK: 설치되지 않음
+- 기존 lobby/session/transport, NetworkObject ownership, serializer, latency simulator: 없음
+- package 추가 설치: 없음
+
+`com.unity.multiplayer.center`는 런타임 network framework가 아니므로 concrete SDK API를 추측하지 않았다. `FireCoop.Steam`에는 compile-safe `INetworkTransport` 경계의 loopback adapter와 `ISessionService` 경계의 null session만 두었다. 실제 Steam lobby/create/search/join/relay adapter는 SDK가 설치될 때 그 정확한 버전에 맞춰 추가해야 한다.
+
+### 구현 구성
+
+- `FireCoop.Core.Networking`: protocol/header, session epoch+generation stable ID, command/snapshot DTO, bridge/transport/session/clock/validator 계약
+- `ServerPhysicsAuthority` / `ServerCommandValidator` / `CharacterPhysicsFacade`: stable character order, owner·session·sequence·tick 검증, held+edge 복구, 서버 feature facade 적용, disconnect cleanup
+- `RagdollSnapshotSampler` / `RagdollSnapshotSerializer`: 한 character identity의 root+compressed bone state, rig hash/version, bounded quantization과 escape path, malformed packet fail-closed
+- `NetworkRagdollProxy`: non-authority body kinematic 전환, server tick buffer, duplicate/out-of-order drop, 100 ms 보간, teleport reset, Rigidbody interpolation 중복 차단
+- `GripSnapshotReplicator` / `HoseSnapshotReplicator` / `SurfaceStateReplicator`: stale drop, spawn 순서가 뒤바뀐 target pending/timeout, despawn cleanup, server state 우선 적용
+- `LoopbackNetworkPhysicsBridge` / `DeterministicNetworkSimulator`: production serializer와 validator를 그대로 통과하는 delay·jitter·loss·duplicate·reorder 테스트 경로
+- `NetworkLateJoinStateSynchronizer`: peer connect 시 ragdoll과 wet surface full state를 reliable ordered로 전송
+- `NetworkPeerLifecycleRouter` / `NetworkPhysicsHarnessBootstrap`: transport/session 종료, peer cleanup, runtime pump와 외부 adapter 주입 경계
+- `NetworkPhysicsDiagnostics` / `PhysicsScenarioRunner`: command/snapshot/correction/authority/network 지표와 JSON 결과
+
+stable ID 기본값 `0`은 fail-closed이고, 모든 wire state는 protocol version, session epoch, tick, sequence를 검증한다. client candidate ID는 힌트일 뿐이며 latency matrix에서는 client가 보낸 `300` 대신 서버 physics query가 찾은 target `9500`만 snapshot에 게시되는 것을 확인했다.
+
+## NetworkPhysicsProfile 기본값
+
+| 항목 | 값 |
+|---|---:|
+| Physics / command / snapshot / surface rate | `60 / 60 / 20 / 10 Hz` |
+| Interpolation delay | `0.1 s` (`6 tick`) |
+| Maximum command age / future tick | `0.3 s` (`18 tick`) / `2 tick` |
+| Snapshot buffer | `32` |
+| Teleport distance / angle | `3 m / 55°` |
+| Pending state timeout / surface delta threshold | `2 s / 0.02` |
+| Root position range / precision | `±512 m / 0.01 m` |
+| Linear velocity range / precision | `±64 / 0.005` |
+| Angular velocity range / precision | `±128 / 0.005` |
+| Grip anchor range / precision | `±16 m / 0.001 m` |
+| Maximum ragdoll bones | `64` |
+
+## Command/snapshot bit budget
+
+| Wire payload | 크기 | 비고 |
+|---|---:|---|
+| Character command | `57 B` (`456 bit`) | candidate hint 없음 |
+| Character command + candidate | `77 B` (`616 bit`) | session+generation ID 포함 |
+| Surface delta/full tile state | `43 B` (`344 bit`) | full flag 포함, full grid 전송 아님 |
+| Compressed quaternion | `7 B` (`56 bit`) | smallest-three |
+| Quantized / escaped vector | `7 / 13 B` (`56 / 104 bit`) | 범위 초과 시 bounded escape |
+| 1-bone ragdoll, vectors quantized | `291 B` (`2,328 bit`) | fixed `248 B` + vector 5개 + bone `8 B` |
+| 64-bone ragdoll worst case | `825 B` (`6,600 bit`) | vector 5개 모두 escape 기준 |
+
+이 수치는 application payload 크기이며 실제 transport/IP 암호화·framing overhead는 포함하지 않는다.
+
+## Authority matrix
+
+| 역할 | Input command | Dynamic gameplay physics | Joint/recoil/wetness mutation | Snapshot 처리 |
+|---|---|---|---|---|
+| Listen host/server | 수신·검증 | 허용 | 서버 tick에서만 허용 | authoritative publish |
+| Owning client | 자신의 command 전송 | 금지 | 금지 | kinematic presentation 적용 |
+| Remote client | 전송하지 않음 | 금지 | 금지 | kinematic presentation 적용 |
+| Loopback test client | wire command 전송 | 금지 | 금지 | production serializer로 decode |
+
+## 생성한 Step 5 profile과 prefab
+
+- `Assets/FireCoop/Settings/DefaultNetworkPhysicsProfile.asset`
+- `Assets/FireCoop/Prefabs/NetworkPhysicsHarness.prefab`
+
+prefab은 network profile, coordinator, diagnostics, authority, bootstrap, stable ID와 kinematic proxy 4개를 담은 authority scaffold다. sampler/replicator, snapshot/surface publisher·consumer cadence, lifecycle/late-join synchronizer와 concrete transport/session은 직렬화돼 있지 않다. 설치된 SDK가 없어 adapter를 위조하지 않았으며 실제 실행체에서는 `TryBindRuntimeTransport`와 `TryBindRuntimeLateJoinSynchronizer` 및 publisher/consumer를 명시적으로 조립해야 한다.
+
+## Step 5 테스트 결과
+
+NUnit XML과 machine-readable metrics:
+
+- `TestResults/editmode-step5.xml`: 110 / 110 PASS
+- `TestResults/playmode-step5.xml`: 52 / 52 PASS
+- `TestResults/network-step5-metrics.json`
+- `TestResults/network-step5-physx-metrics.json`
+
+Step 5 신규 테스트는 EditMode 28개, PlayMode 8개다.
+
+| 지표 | 결과 | gate |
+|---|---:|---:|
+| RTT/loss/jitter matrix | `36 / 36` 수렴 | RTT `0/50/100/150 ms`, loss `0/2/5%`, jitter `0/20/50 ms` |
+| matrix max convergence | `11 tick` | grip held+nested hose pressure byte 영구 불일치 0 |
+| duplicate / reorder injection | `20 / 50 permille` | production serializer+validator 경로 |
+| logical 30-minute scenario | `108,000 tick`, 4 player·4 hose·30 prop·200 tile | non-finite/authority/dangling/overflow/leak `0` |
+| logical cleanup | `238`건 실행, 잔여 leak `0` | 카운터 강제 초기화 없이 release 검증 |
+| per-player application bandwidth | `12,746.33 B/s` | `80 KiB/s` 이하 |
+| logical steady managed allocation | `0 B` | `0 B` |
+| actual PhysX soak | `108,000 Physics.Simulate`, finite checkpoint `180` | non-finite `0` |
+| actual PhysX fixed-step median / P95 | `0.0733 / 0.1212 ms` | 로컬 측정 `< 4 / 8 ms` |
+| actual PhysX steady managed allocation / cleanup leak | `0 B / 0` | `0 / 0` |
+| late join reliable full state | simulated loss `100%`, retry 후 ragdoll/grip/hose/wet surface `200`개 전달 | pending `0`, disconnect client slot `0` |
+| non-authority gameplay / pressure mutation | `0 / 0` | `0 / 0` |
+
+matrix의 millisecond 값은 simulator 입력 label이다. 60 Hz tick ceiling 때문에 50/150 ms RTT는 약 66.7/166.7 ms, 20 ms jitter는 약 33.3 ms tick 단위로 양자화된다. wire impairment topology는 host+client 1개이며 host+1/2/3 검증은 같은 process의 logical authority fixture다.
+
+logical soak는 production serializer/validator/simulator를 사용하는 test-only logical array state machine을 30분 상당 108,000 tick으로 압축 실행한 것으로 `actualPhysXSoak=false`다. 4 player는 네 개의 실제 network peer/avatar가 아니라 player별 logical frame이다. 별도의 actual PhysX soak도 벽시계 30분이 아니라 같은 108,000회의 `Physics.Simulate`를 압축 실행했다. actual PhysX fixture의 player 4개는 gravity가 꺼진 `Rigidbody + CapsuleCollider` proxy이며 실제 Active Ragdoll/avatar, grip/network, recoil/impulse/wobble 통합체가 아니다.
+
+late join 통합 테스트는 simulator가 `ReliableOrdered` loss를 drop 대신 retry delay로 모델링한 조건에서 full ragdoll snapshot을 decode하고 nested grip/hose 및 wet surface replicator에 적용한다. 실제 100% 회선 단절 복구를 뜻하지 않는다. source는 static 1-bone snapshot이고, `NetworkRagdollProxy`의 synthetic 2-bone kinematic/interpolation/mapping 적용은 별도 PlayMode 테스트로 검증했으며 동일 테스트 안에서 실제 humanoid proxy까지 연결한 end-to-end 검증은 아니다.
+
+이번 CPU 수치는 이 Mac의 headless Editor에서 측정한 하네스 값이다. logical `0.250 ms` histogram bin은 PhysX 시간이 아니며, actual PhysX 수치도 target minimum-spec player/server 인증값이나 Unity Profiler/native allocation 결과로 해석하면 안 된다. bandwidth는 application payload 송수신 합계라 transport/Steam/relay/header/retry overhead를 포함하지 않는다. v1에는 host migration, rollback, full client prediction이 없으며 실제 Steam lobby/relay와 concrete networking framework 상호운용도 아직 없다.
 
 ## Step 4 구현 범위
 
@@ -303,7 +411,7 @@ Step 2 측정값:
 
 ## 이전 단계 기준선 보존
 
-Step 3 누적 회귀에서 Step 1~2의 35개 EditMode와 25개 PlayMode 테스트도 모두 다시 통과했다.
+Step 5 누적 회귀에서 Step 1~4의 82개 EditMode와 44개 PlayMode 테스트도 모두 다시 통과했다.
 
 - standing anchor error P95: `0.000019 m`
 - 180회 반복 낙하 max observed anchor error: `0.013184 m`
@@ -315,10 +423,13 @@ Step 3 누적 회귀에서 Step 1~2의 35개 EditMode와 25개 PlayMode 테스�
 - `Assets/FireCoop/Core/Runtime/GripContracts.cs`
 - `Assets/FireCoop/Core/Runtime/FluidContracts.cs`
 - `Assets/FireCoop/Core/Runtime/SurfaceContracts.cs`
+- `Assets/FireCoop/Core/Runtime/NetworkContracts.cs`
 - `Assets/FireCoop/Core/Runtime/PhysicsContracts.cs`
 - `Assets/FireCoop/Interaction/Runtime/*`
 - `Assets/FireCoop/Hose/Runtime/*`
 - `Assets/FireCoop/Surface/Runtime/*`
+- `Assets/FireCoop/Networking/Runtime/*`
+- `Assets/FireCoop/Steam/Runtime/*`
 - `Assets/FireCoop/Physics/Runtime/PhysicsTickCoordinator.cs`
 - `Assets/FireCoop/Physics/Runtime/PhysicsForceQueue.cs`
 - `Assets/FireCoop/Editor/FireCoopProjectBootstrap.cs`
@@ -329,37 +440,44 @@ Step 3 누적 회귀에서 Step 1~2의 35개 EditMode와 25개 PlayMode 테스�
 - `Assets/FireCoop/Settings/DefaultHoseProfile.asset`
 - `Assets/FireCoop/Settings/DefaultSurfaceProfile.asset`
 - `Assets/FireCoop/Settings/DefaultSurfaceMaterialSet.asset`
+- `Assets/FireCoop/Settings/DefaultNetworkPhysicsProfile.asset`
 - `Assets/FireCoop/Surface/Materials/Surface*.physicMaterial`
 - `Assets/FireCoop/Prefabs/DualHandGripHarness.prefab`
 - `Assets/FireCoop/Prefabs/HoseNozzleHarness.prefab`
 - `Assets/FireCoop/Prefabs/WetSurfaceHarness.prefab`
+- `Assets/FireCoop/Prefabs/NetworkPhysicsHarness.prefab`
 - `Assets/FireCoop/Tests/EditMode/GripEditModeTests.cs`
 - `Assets/FireCoop/Tests/EditMode/HoseEditModeTests.cs`
 - `Assets/FireCoop/Tests/EditMode/SurfaceEditModeTests.cs`
+- `Assets/FireCoop/Tests/EditMode/NetworkingEditModeTests.cs`
 - `Assets/FireCoop/Tests/PlayMode/GripPlayModeTests.cs`
 - `Assets/FireCoop/Tests/PlayMode/HosePlayModeTests.cs`
 - `Assets/FireCoop/Tests/PlayMode/SurfacePlayModeTests.cs`
+- `Assets/FireCoop/Tests/PlayMode/NetworkingPlayModeTests.cs`
+- `Assets/FireCoop/Tests/PlayMode/NetworkLateJoinPlayModeTests.cs`
+- `Assets/FireCoop/Tests/PlayMode/NetworkPhysXSoakPlayModeTests.cs`
 - `Assets/FireCoop/Tests/*/FireCoop.Tests.*.asmdef`
 - `TestResults/README.md`
-- `TestResults/editmode-step4.xml`, `TestResults/playmode-step4.xml`
+- `TestResults/editmode-step5.xml`, `TestResults/playmode-step5.xml`
+- `TestResults/network-step5-metrics.json`, `TestResults/network-step5-physx-metrics.json`
 - `05_harness_execution_results.md`
 
 ## Assumptions와 남은 위험
 
 - Step 4 contact modification 경로는 구현 계약만 두고 기본 비활성화했다. Unity physics worker thread에서 읽을 수 있는 unmanaged/immutable grid와 명확한 publish barrier가 마련되기 전까지 discrete material 전략이 production 경로다.
-- Step 4 stable ID uniqueness 검증은 현재 로드된 object 범위다. unloaded scene/prefab까지 포함한 전역 manifest 검증은 Step 5 이후 통합 authoring 단계에 남아 있다.
+- Step 4/5 stable ID uniqueness 검증은 현재 로드된 object와 session generation 범위다. unloaded scene/prefab까지 포함한 전역 manifest 검증은 후속 통합 authoring 단계에 남아 있다.
 - `SurfaceSafetyMonitor`의 material instance trend는 Editor/Development build에서 600 tick 간격으로 검사한다. Release Player의 native PhysX material allocation은 Unity Profiler로 별도 확인해야 한다.
 - 생성 prefab은 자동 acceptance용 독립 hand/target reference rig다. 실제 소방관 humanoid의 양팔·몸통 closed loop, Animator clip, 문틀/벽 끼임은 실제 character asset 연결 후 `PHYS_02_GripLab`에서 눈검사와 profiler 측정이 필요하다.
 - Step 3의 generic grip 통합은 kinematic hand anchor fixture다. 실제 Active Ragdoll 팔·몸통·stamina와 노즐을 함께 연결한 장시간 closed-loop 검증은 남아 있다.
 - 옵션 체인은 기본 profile에서 꺼져 있다. 4/6/8 구성 유효성, nozzle attachment 직렬화·anchor 정렬, snapshot/spline 분리와 authority kinematic 전환은 자동화했지만 enabled attachment telemetry 계측, 문턱·모서리·계단 주행과 anchor-error P95 `< 0.05 m`, severe `< 0.15 m / 3 tick` 실측은 아직 하지 않았다.
 - optional physical hit impulse의 force queue 경로와 jet 방향 양의 속도는 자동 계측했다. 복수 receiver·다양한 질량에서의 impulse tuning은 남아 있다.
 - receiver disable/destroy, dispatch 중 component disable/복귀와 cache 정리는 검증했지만 장시간 spawn/despawn 반복 및 pressure on/off+grip/release 혼합 soak는 별도 stress 항목으로 남아 있다.
-- fixed-step CPU baseline, native PhysX allocation, Unity Profiler GC 캡처는 측정하지 않았다. Step 3의 `0 B`는 현재 thread managed allocation counter로 2,000회 authoritative `RunSingleTick`만 감싼 값이다.
+- Step 5 actual PhysX fixture의 fixed-step stopwatch는 측정했지만 target minimum-spec baseline, native PhysX allocation, Unity Profiler GC 캡처는 측정하지 않았다. `0 B`는 현재 thread managed allocation counter의 steady 구간 결과다.
 - `HoseSafetyMonitor` 컴포넌트 자체의 diagnostic code/rate-limit 전용 테스트는 아직 없다. 이번 safety PASS는 pressure/recoil/queue/body/chain 상태를 직접 assertion한 항목에 한정한다.
 - 아직 별도 자동화하지 않은 원본 Step 2 절차는 오른손 단독 release, 실제 target destroy/despawn, collider overlap release pop 계측, 벽 끼임 100회, controller 통합 stamina 0/overload, maximum-distance 전용 거절, severe 충돌 지속, `Physics.Simulate` 포함 구간의 Profiler allocation/material count다. 따라서 이번 결과는 **구현된 자동 gate 통과**이며 이 물리 stress·통합·수동 gate 전체 통과를 의미하지 않는다.
-- collider ID는 현재 process의 registry lookup에만 사용한다. Step 5 네트워크에서는 `StableTargetId`와 authored `SubtargetId`를 전송해야 한다.
+- collider runtime ID는 현재 process registry lookup에만 사용한다. Step 5 wire state는 session epoch와 generation을 포함한 `NetworkObjectId` 및 authored stable target ID를 사용한다.
 - `GripProfile.LineOfSightLayerMask`는 검색용 `ScanLayerMask`와 별도다. 운영 레이어 구성에서 벽·문·환경 collider가 LOS mask에 포함되는지 확인해야 한다.
 - 직접 joint로 연결된 target은 자동 감지하며, 더 복잡한 multi-hop joint graph는 동일 authored `ConstraintGroupId`로 묶어야 한다.
 - authority 전환 API는 latched state를 자동 정리하고 cleanup 실패 시 전환 자체를 거부한다. 네트워크 adapter는 반환값을 확인하고 실패를 hard fault로 처리해야 한다.
 - 정상 character/root·hand disable/destroy는 동기 정리하지만, active latch 중 coordinator 또는 constraint adapter 자체를 먼저 개별 파괴하는 비정상 dependency-loss는 물리 constraint의 안전한 소유자를 잃을 수 있어 hard-failure 잔여 위험이다. 운영 prefab에서는 이 구성요소들을 hand lifecycle과 함께 유지해야 한다.
-- Steam/network/input concrete dependency는 의도적으로 아직 없다.
+- network domain과 loopback runtime은 구현했지만 Steam SDK/framework 및 input concrete dependency는 설치돼 있지 않아 의도적으로 추가하지 않았다.
