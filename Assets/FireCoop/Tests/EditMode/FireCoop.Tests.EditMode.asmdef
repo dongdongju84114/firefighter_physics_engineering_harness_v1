@@ -1,0 +1,26 @@
+{
+  "name": "FireCoop.Tests.EditMode",
+  "rootNamespace": "FireCoop.Tests.EditMode",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics",
+    "FireCoop.Ragdoll",
+    "FireCoop.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

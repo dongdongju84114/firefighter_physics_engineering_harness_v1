@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee5a06304e67e49e6bd9a90fb5c322de, type: 3}
+  m_Name: DefaultRagdollTuning
+  m_EditorClassIdentifier: FireCoop.Ragdoll::FireCoop.Ragdoll.RagdollTuningProfile
+  profileVersion: step1-v1
+  expectedFixedStep: 0.016666668
+  globalMuscleWeight: 1
+  recoveryDuration: 0.75
+  limbFrequencyRangeHz: {x: 3.5, y: 5}
+  coreFrequencyRangeHz: {x: 5, y: 6.5}
+  dampingRatioRange: {x: 0.9, y: 1.1}
+  finiteMaximumTorque: 1500
+  solverIterations: 16
+  solverVelocityIterations: 8
+  maximumAngularVelocity: 25
+  maximumDepenetrationVelocity: 4
+  balanceStrength: 180
+  balanceDamping: 18
+  maximumBalanceTorque: 600
+  locomotionGain: 80
+  maximumLocomotionForce: 1000
+  airborneControlMultiplier: 0.2

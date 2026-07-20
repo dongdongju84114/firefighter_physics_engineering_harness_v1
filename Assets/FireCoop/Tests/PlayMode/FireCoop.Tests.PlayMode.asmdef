@@ -1,0 +1,23 @@
+{
+  "name": "FireCoop.Tests.PlayMode",
+  "rootNamespace": "FireCoop.Tests.PlayMode",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics",
+    "FireCoop.Ragdoll"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

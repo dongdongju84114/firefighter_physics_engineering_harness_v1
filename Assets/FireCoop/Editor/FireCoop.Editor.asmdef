@@ -1,0 +1,20 @@
+{
+  "name": "FireCoop.Editor",
+  "rootNamespace": "FireCoop.Editor",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics",
+    "FireCoop.Ragdoll"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

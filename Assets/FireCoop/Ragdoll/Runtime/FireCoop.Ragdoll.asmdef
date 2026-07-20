@@ -1,0 +1,17 @@
+{
+  "name": "FireCoop.Ragdoll",
+  "rootNamespace": "FireCoop.Ragdoll",
+  "references": [
+    "FireCoop.Core",
+    "FireCoop.Physics"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
