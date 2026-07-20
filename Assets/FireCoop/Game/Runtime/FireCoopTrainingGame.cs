@@ -26,6 +26,14 @@ namespace FireCoop.Game
         private const float SprintSpeed = 6.2f;
         private const float Gravity = -18f;
         private const float MaximumNozzleRange = 12f;
+        private const float MouseYawSensitivity = 2.1f;
+        private const float MousePitchSensitivity = 1.65f;
+        private const float CameraDistance = 6.2f;
+        private const float CameraPivotHeight = 1.45f;
+        private const float CameraHeightAbovePivot = 1.8f;
+        private const float CameraShoulderOffset = 0.72f;
+        private const float CameraPositionSharpness = 10f;
+        private const float CameraRotationSharpness = 12f;
 
         private static readonly string[] SquadLabels =
         {
@@ -98,6 +106,7 @@ namespace FireCoop.Game
         private bool ownsGlobalSettings;
         private bool buildStarted;
         private bool runtimeCleanedUp;
+        private bool suppressSprayThisFrame;
         private bool? sprayOverride;
         private float verticalVelocity;
         private float yaw;
@@ -158,6 +167,8 @@ namespace FireCoop.Game
             physicsNozzle?.Outlet != null ? physicsNozzle.Outlet.forward : Vector3.forward;
         public int FluidDispatchCount =>
             gameplayCaster != null ? gameplayCaster.DispatchCount : 0;
+        public Vector3 CameraForwardForTests =>
+            gameCamera != null ? gameCamera.transform.forward : Vector3.forward;
 
         private sealed class WetSurfaceVisual
         {
@@ -253,6 +264,8 @@ namespace FireCoop.Game
                 return;
             }
 
+            suppressSprayThisFrame = false;
+
             if (!missionComplete && !paused)
             {
                 missionElapsed += Time.deltaTime;
@@ -305,20 +318,50 @@ namespace FireCoop.Game
             var player = characterController.transform;
             var yawRotation = Quaternion.Euler(0f, yaw, 0f);
             var forward = yawRotation * Vector3.forward;
-            var desiredPosition = player.position - forward * 6.2f + Vector3.up * 3.25f;
+            var right = yawRotation * Vector3.right;
+            var pivot = player.position + Vector3.up * CameraPivotHeight;
+            var desiredPosition = pivot - forward * CameraDistance +
+                                  right * CameraShoulderOffset +
+                                  Vector3.up * CameraHeightAbovePivot;
             gameCamera.transform.position = Vector3.Lerp(
                 gameCamera.transform.position,
                 desiredPosition,
-                1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
-            var target = player.position + Vector3.up * 1.45f + forward * 3.3f;
+                1f - Mathf.Exp(-CameraPositionSharpness * Time.unscaledDeltaTime));
+            var target = GetCameraAimTarget();
             var direction = target - gameCamera.transform.position;
             if (direction.sqrMagnitude > 0.001f)
             {
                 gameCamera.transform.rotation = Quaternion.Slerp(
                     gameCamera.transform.rotation,
                     Quaternion.LookRotation(direction.normalized, Vector3.up),
-                    1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+                    1f - Mathf.Exp(-CameraRotationSharpness * Time.unscaledDeltaTime));
             }
+        }
+
+        private Vector3 GetCameraAimTarget()
+        {
+            if (playerView?.NozzleOutlet != null)
+            {
+                var origin = playerView.NozzleOutlet.position;
+                var direction = playerView.NozzleOutlet.forward;
+                if (UnityEngine.Physics.Raycast(
+                        origin,
+                        direction,
+                        out var hit,
+                        MaximumNozzleRange,
+                        ~0,
+                        QueryTriggerInteraction.Ignore))
+                {
+                    return hit.point;
+                }
+
+                return origin + direction * MaximumNozzleRange;
+            }
+
+            var aimRotation = Quaternion.Euler(-pitch, yaw, 0f);
+            return characterController.transform.position +
+                   Vector3.up * CameraPivotHeight +
+                   aimRotation * Vector3.forward * MaximumNozzleRange;
         }
 
         private void OnDestroy()
@@ -335,6 +378,15 @@ namespace FireCoop.Game
             if (instance == this)
             {
                 CleanupRuntime(true);
+            }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && cursorCaptured && !automatedSmoke)
+            {
+                cursorCaptured = false;
+                ApplyCursorState();
             }
         }
 
@@ -360,6 +412,27 @@ namespace FireCoop.Game
             yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             pitch = Mathf.Asin(Mathf.Clamp(direction.y, -1f, 1f)) * Mathf.Rad2Deg;
             ApplyAimTransform();
+        }
+
+        public void SetLookAnglesForTests(float yawDegrees, float pitchDegrees)
+        {
+            yaw = yawDegrees;
+            pitch = Mathf.Clamp(pitchDegrees, -24f, 46f);
+            ApplyAimTransform();
+        }
+
+        public void ApplyMouseLookForTests(float mouseX, float mouseY)
+        {
+            ApplyMouseLook(mouseX, mouseY);
+            pitch = Mathf.Clamp(pitch, -24f, 46f);
+            ApplyAimTransform();
+        }
+
+        public Vector3 WorldToCameraViewportForTests(Vector3 worldPosition)
+        {
+            return gameCamera != null
+                ? gameCamera.WorldToViewportPoint(worldPosition)
+                : Vector3.zero;
         }
 
         public void MovePlayerForTests(Vector3 worldPosition)
@@ -926,6 +999,12 @@ namespace FireCoop.Game
                 cursorCaptured = !cursorCaptured;
                 ApplyCursorState();
             }
+            else if (!cursorCaptured && Input.GetMouseButtonDown(0))
+            {
+                cursorCaptured = true;
+                suppressSprayThisFrame = true;
+                ApplyCursorState();
+            }
 
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -937,8 +1016,9 @@ namespace FireCoop.Game
         {
             if (cursorCaptured)
             {
-                yaw += Input.GetAxisRaw("Mouse X") * 2.1f;
-                pitch -= Input.GetAxisRaw("Mouse Y") * 1.65f;
+                ApplyMouseLook(
+                    Input.GetAxisRaw("Mouse X"),
+                    Input.GetAxisRaw("Mouse Y"));
             }
 
             yaw += ((Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) -
@@ -977,6 +1057,12 @@ namespace FireCoop.Game
             }
         }
 
+        private void ApplyMouseLook(float mouseX, float mouseY)
+        {
+            yaw += mouseX * MouseYawSensitivity;
+            pitch += mouseY * MousePitchSensitivity;
+        }
+
         private void ApplyAimTransform()
         {
             if (characterController != null)
@@ -989,6 +1075,7 @@ namespace FireCoop.Game
         {
             var held = sprayOverride ??
                        (!automatedSmoke &&
+                        !suppressSprayThisFrame &&
                         (Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space)));
             if (paused)
             {
@@ -1503,7 +1590,7 @@ namespace FireCoop.Game
                 "WASD MOVE   SHIFT SPRINT   MOUSE AIM   LMB / SPACE SPRAY",
                 smallStyle);
             GUI.Label(new Rect(1000f, 841f, 540f, 26f),
-                "R RESET   P PAUSE   ESC RELEASE CURSOR   ARROWS ALT AIM",
+                "R RESET   P PAUSE   ESC CURSOR   CLICK RECAPTURE   ARROWS ALT AIM",
                 smallStyle);
         }
 

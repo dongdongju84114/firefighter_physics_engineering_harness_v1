@@ -149,6 +149,23 @@ namespace FireCoop.Tests.PlayMode
                     boundaryCollider.enabled),
                 Is.True);
 
+            runner.SetLookAnglesForTests(0f, -20f);
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            var lowCameraForward = runner.CameraForwardForTests;
+            runner.ApplyMouseLookForTests(31f, 36f);
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            var highCameraForward = runner.CameraForwardForTests;
+            Assert.That(
+                Vector3.Angle(lowCameraForward, highCameraForward),
+                Is.GreaterThan(25f),
+                "Camera yaw and pitch must follow the configured look angles.");
+            Assert.That(
+                highCameraForward.y,
+                Is.GreaterThan(lowCameraForward.y + 0.25f),
+                "Moving the aim upward must tilt the camera upward.");
+
             var fire = runner.FireTargets[0];
             var firePoint = fire.transform.position + Vector3.up * 0.72f;
             runner.MovePlayerForTests(
@@ -161,6 +178,12 @@ namespace FireCoop.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 yield return null;
             }
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            var fireViewportPoint = runner.WorldToCameraViewportForTests(firePoint);
+            Assert.That(fireViewportPoint.z, Is.GreaterThan(0f));
+            Assert.That(fireViewportPoint.x, Is.EqualTo(0.5f).Within(0.06f));
+            Assert.That(fireViewportPoint.y, Is.EqualTo(0.5f).Within(0.06f));
 
             var occlusionWall = CreateOcclusionWall(
                 runner.PhysicsNozzleOutletPosition,
