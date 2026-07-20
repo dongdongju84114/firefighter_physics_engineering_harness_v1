@@ -32,10 +32,11 @@ namespace FireCoop.Game
         private const float MaximumNozzleRange = 12f;
         private const float MouseYawSensitivity = 2.1f;
         private const float MousePitchSensitivity = 1.65f;
-        private const float CameraDistance = 6.2f;
+        private const float FirstPersonEyeHeight = 2.07f;
+        private const float FirstPersonForwardOffset = 0.08f;
+        private const float FirstPersonFieldOfView = 72f;
+        private const float CustomizationFieldOfView = 60f;
         private const float CameraPivotHeight = 1.45f;
-        private const float CameraHeightAbovePivot = 1.8f;
-        private const float CameraShoulderOffset = 0.72f;
         private const float CameraPositionSharpness = 10f;
         private const float CameraRotationSharpness = 12f;
         private const float CameraCollisionRadius = 0.24f;
@@ -267,6 +268,23 @@ namespace FireCoop.Game
             gameCamera != null ? gameCamera.transform.forward : Vector3.forward;
         public Vector3 CameraPositionForTests =>
             gameCamera != null ? gameCamera.transform.position : Vector3.zero;
+        public Vector3 CameraAimTargetForTests => GetCameraAimTarget();
+        public float CameraFieldOfViewForTests =>
+            gameCamera != null ? gameCamera.fieldOfView : 0f;
+        public bool PlayerFirstPersonModeForTests =>
+            playerView != null && playerView.IsLocalFirstPersonMode;
+        public int PlayerFirstPersonOccluderRendererCountForTests =>
+            playerView != null ? playerView.FirstPersonOccluderRendererCount : 0;
+        public int PlayerEnabledFirstPersonOccluderRendererCountForTests =>
+            playerView != null
+                ? playerView.EnabledFirstPersonOccluderRendererCount
+                : 0;
+        public int PlayerAimRigRendererCountForTests =>
+            playerView != null ? playerView.AimRigRendererCount : 0;
+        public int PlayerEnabledAimRigRendererCountForTests =>
+            playerView != null ? playerView.EnabledAimRigRendererCount : 0;
+        public bool SupplyHoseVisibleForTests =>
+            supplyHoseLine != null && supplyHoseLine.enabled;
         public FirefighterAppearance PlayerAppearanceForTests => currentAppearance;
         public string PlayerAppearanceSignatureForTests => currentAppearance.Signature;
         public bool CustomizationOpenForTests => customizationOpen;
@@ -313,6 +331,19 @@ namespace FireCoop.Game
         public string[] PeerAppearanceSignaturesForTests => peerVisuals
             .Where(peer => peer?.View != null)
             .Select(peer => peer.View.CurrentAppearance.Signature)
+            .ToArray();
+        public bool[] PeerFirstPersonModesForTests => peerVisuals
+            .Where(peer => peer?.View != null)
+            .Select(peer => peer.View.IsLocalFirstPersonMode)
+            .ToArray();
+        public int[] PeerEnabledFirstPersonOccluderRendererCountsForTests =>
+            peerVisuals
+                .Where(peer => peer?.View != null)
+                .Select(peer => peer.View.EnabledFirstPersonOccluderRendererCount)
+                .ToArray();
+        public int[] PeerFirstPersonOccluderRendererCountsForTests => peerVisuals
+            .Where(peer => peer?.View != null)
+            .Select(peer => peer.View.FirstPersonOccluderRendererCount)
             .ToArray();
 
         private sealed class WetSurfaceVisual
@@ -500,9 +531,42 @@ namespace FireCoop.Game
             }
 
             var player = characterController.transform;
+            if (!customizationOpen)
+            {
+                UpdateFirstPersonCamera(player);
+                return;
+            }
+
+            UpdateCustomizationCamera(player);
+        }
+
+        private void UpdateFirstPersonCamera(Transform player)
+        {
+            playerView?.SetLocalFirstPersonMode(true);
+            gameCamera.fieldOfView = FirstPersonFieldOfView;
             var yawRotation = Quaternion.Euler(0f, yaw, 0f);
             var forward = yawRotation * Vector3.forward;
-            var right = yawRotation * Vector3.right;
+            var eyePivot = player.position + Vector3.up * FirstPersonEyeHeight;
+            var desiredPosition = eyePivot + forward * FirstPersonForwardOffset;
+            gameCamera.transform.position = ResolveCameraCollision(
+                eyePivot,
+                desiredPosition);
+            var target = GetCameraAimTarget();
+            var direction = target - gameCamera.transform.position;
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                gameCamera.transform.rotation = Quaternion.LookRotation(
+                    direction.normalized,
+                    Vector3.up);
+            }
+        }
+
+        private void UpdateCustomizationCamera(Transform player)
+        {
+            playerView?.SetLocalFirstPersonMode(false);
+            gameCamera.fieldOfView = CustomizationFieldOfView;
+            var yawRotation = Quaternion.Euler(0f, yaw, 0f);
+            var forward = yawRotation * Vector3.forward;
             var pivot = player.position + Vector3.up * CameraPivotHeight;
             var previewForward = playerView != null
                 ? Vector3.ProjectOnPlane(playerView.BodyForward, Vector3.up).normalized
@@ -513,14 +577,13 @@ namespace FireCoop.Game
             }
 
             var previewRight = Vector3.Cross(Vector3.up, previewForward).normalized;
-            var rawDesiredPosition = customizationOpen
-                ? pivot +
-                  (customizationBackView ? -previewForward : previewForward) * 4.35f -
-                  previewRight * 1.05f +
-                  Vector3.up * 0.48f
-                : pivot - forward * CameraDistance +
-                  right * CameraShoulderOffset +
-                  Vector3.up * CameraHeightAbovePivot;
+            var rawDesiredPosition = pivot +
+                                     (customizationBackView
+                                         ? -previewForward
+                                         : previewForward) *
+                                     4.35f -
+                                     previewRight * 1.05f +
+                                     Vector3.up * 0.48f;
             var desiredPosition = ResolveCameraCollision(
                 pivot,
                 rawDesiredPosition);
@@ -537,9 +600,7 @@ namespace FireCoop.Game
             gameCamera.transform.position = ResolveCameraCollision(
                 pivot,
                 cameraCandidate);
-            var target = customizationOpen
-                ? player.position + Vector3.up * 1.32f
-                : GetCameraAimTarget();
+            var target = player.position + Vector3.up * 1.32f;
             var direction = target - gameCamera.transform.position;
             if (direction.sqrMagnitude > 0.001f)
             {
@@ -2032,12 +2093,12 @@ namespace FireCoop.Game
                 return;
             }
 
-            var forward = playerView != null
-                ? Vector3.ProjectOnPlane(playerView.BodyForward, Vector3.up).normalized
-                : characterController.transform.forward;
+            var forward = Vector3.ProjectOnPlane(
+                characterController.transform.forward,
+                Vector3.up).normalized;
             if (forward.sqrMagnitude <= 0.001f)
             {
-                forward = characterController.transform.forward;
+                forward = Vector3.forward;
             }
 
             var right = Vector3.Cross(Vector3.up, forward).normalized;

@@ -9,6 +9,7 @@ namespace FireCoop.Game
         private sealed class ShapePart
         {
             public Transform Transform;
+            public Renderer Renderer;
             public Vector3 BaseScale;
         }
 
@@ -18,6 +19,7 @@ namespace FireCoop.Game
         private readonly List<Renderer> helmetRenderers = new List<Renderer>(6);
         private readonly List<Renderer> reflectiveRenderers = new List<Renderer>(8);
         private readonly List<Renderer> scbaRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> aimRigRenderers = new List<Renderer>(9);
         private readonly List<ShapePart> torsoShapeParts = new List<ShapePart>(4);
         private readonly List<ShapePart> limbShapeParts = new List<ShapePart>(10);
         private readonly List<ShapePart> headShapeParts = new List<ShapePart>(8);
@@ -62,6 +64,15 @@ namespace FireCoop.Game
                 CurrentAppearance.helmetColorIndex) * 0.22f);
         public Vector3 AppliedTorsoScale =>
             Chest != null ? Chest.localScale : Vector3.one;
+        public bool IsLocalFirstPersonMode { get; private set; }
+        public int FirstPersonOccluderRendererCount =>
+            CountRenderers(torsoShapeParts) + CountRenderers(headShapeParts);
+        public int EnabledFirstPersonOccluderRendererCount =>
+            CountEnabledRenderers(torsoShapeParts) +
+            CountEnabledRenderers(headShapeParts);
+        public int AimRigRendererCount => aimRigRenderers.Count;
+        public int EnabledAimRigRendererCount =>
+            CountEnabledRenderers(aimRigRenderers);
 
         public void Build(
             FireCoopGamePalette palette,
@@ -165,6 +176,18 @@ namespace FireCoop.Game
             }
 
             AppearanceApplyCount++;
+        }
+
+        public void SetLocalFirstPersonMode(bool enabled)
+        {
+            if (!initialized || !localPlayer || IsLocalFirstPersonMode == enabled)
+            {
+                return;
+            }
+
+            IsLocalFirstPersonMode = enabled;
+            SetShapeRenderersEnabled(torsoShapeParts, !enabled);
+            SetShapeRenderersEnabled(headShapeParts, !enabled);
         }
 
         public void SetPresentation(
@@ -367,7 +390,10 @@ namespace FireCoop.Game
                 Vector3.zero,
                 new Vector3(0.095f, 0.29f, 0.095f),
                 palette.Steel,
-                Quaternion.Euler(90f, 0f, 0f)));
+                Quaternion.Euler(90f, 0f, 0f)),
+                null,
+                null,
+                aimRigRenderers);
             Count(ProceduralSceneUtility.CreatePrimitive(
                 nozzleRoot,
                 "Nozzle Grip",
@@ -375,7 +401,10 @@ namespace FireCoop.Game
                 new Vector3(0f, -0.16f, -0.04f),
                 new Vector3(0.10f, 0.28f, 0.11f),
                 palette.Rubber,
-                Quaternion.Euler(-12f, 0f, 0f)));
+                Quaternion.Euler(-12f, 0f, 0f)),
+                null,
+                null,
+                aimRigRenderers);
             Count(ProceduralSceneUtility.CreatePrimitive(
                 nozzleRoot,
                 "Nozzle Guard",
@@ -383,7 +412,10 @@ namespace FireCoop.Game
                 new Vector3(0f, 0f, 0.31f),
                 new Vector3(0.14f, 0.07f, 0.14f),
                 accent,
-                Quaternion.Euler(90f, 0f, 0f)), helmetRenderers);
+                Quaternion.Euler(90f, 0f, 0f)),
+                helmetRenderers,
+                null,
+                aimRigRenderers);
 
             NozzleOutlet = CreateNode("Nozzle Outlet", nozzleRoot);
             NozzleOutlet.localPosition = new Vector3(0f, 0f, 0.42f);
@@ -406,7 +438,8 @@ namespace FireCoop.Game
                 0.14f,
                 palette.Navy,
                 coatRenderers,
-                limbShapeParts);
+                limbShapeParts,
+                aimRigRenderers);
             CreateSegment(
                 parent,
                 $"{side} Forearm",
@@ -415,14 +448,18 @@ namespace FireCoop.Game
                 0.125f,
                 palette.NavyLight,
                 coatRenderers,
-                limbShapeParts);
+                limbShapeParts,
+                aimRigRenderers);
             Count(ProceduralSceneUtility.CreatePrimitive(
                 parent,
                 $"{side} Glove",
                 PrimitiveType.Sphere,
                 hand,
                 new Vector3(0.24f, 0.20f, 0.25f),
-                palette.Rubber), null, limbShapeParts);
+                palette.Rubber),
+                null,
+                limbShapeParts,
+                aimRigRenderers);
         }
 
         private void CreateEquipment(FireCoopGamePalette palette, Material accent)
@@ -538,7 +575,8 @@ namespace FireCoop.Game
             float radius,
             Material material,
             List<Renderer> colorGroup,
-            List<ShapePart> shapeGroup)
+            List<ShapePart> shapeGroup,
+            List<Renderer> visibilityGroup)
         {
             var direction = end - start;
             var length = direction.magnitude;
@@ -555,7 +593,7 @@ namespace FireCoop.Game
                 (start + end) * 0.5f,
                 new Vector3(radius, length * 0.5f, radius),
                 material,
-                rotation), colorGroup, shapeGroup);
+                rotation), colorGroup, shapeGroup, visibilityGroup);
         }
 
         private static Transform CreateNode(string name, Transform parent)
@@ -568,7 +606,8 @@ namespace FireCoop.Game
         private void Count(
             GameObject generated,
             List<Renderer> colorGroup = null,
-            List<ShapePart> shapeGroup = null)
+            List<ShapePart> shapeGroup = null,
+            List<Renderer> visibilityGroup = null)
         {
             if (generated == null)
             {
@@ -582,11 +621,17 @@ namespace FireCoop.Game
                 colorGroup.Add(renderer);
             }
 
+            if (renderer != null && visibilityGroup != null)
+            {
+                visibilityGroup.Add(renderer);
+            }
+
             if (shapeGroup != null)
             {
                 shapeGroup.Add(new ShapePart
                 {
                     Transform = generated.transform,
+                    Renderer = renderer,
                     BaseScale = generated.transform.localScale,
                 });
             }
@@ -651,6 +696,63 @@ namespace FireCoop.Game
                     renderers[i].enabled = enabled;
                 }
             }
+        }
+
+        private static void SetShapeRenderersEnabled(
+            List<ShapePart> parts,
+            bool enabled)
+        {
+            for (var i = 0; i < parts.Count; i++)
+            {
+                var renderer = parts[i]?.Renderer;
+                if (renderer != null)
+                {
+                    renderer.enabled = enabled;
+                }
+            }
+        }
+
+        private static int CountRenderers(List<ShapePart> parts)
+        {
+            var count = 0;
+            for (var i = 0; i < parts.Count; i++)
+            {
+                if (parts[i]?.Renderer != null)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static int CountEnabledRenderers(List<ShapePart> parts)
+        {
+            var count = 0;
+            for (var i = 0; i < parts.Count; i++)
+            {
+                var renderer = parts[i]?.Renderer;
+                if (renderer != null && renderer.enabled)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static int CountEnabledRenderers(List<Renderer> renderers)
+        {
+            var count = 0;
+            for (var i = 0; i < renderers.Count; i++)
+            {
+                if (renderers[i] != null && renderers[i].enabled)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private Color ReadAppliedColor(List<Renderer> renderers, Color fallback)

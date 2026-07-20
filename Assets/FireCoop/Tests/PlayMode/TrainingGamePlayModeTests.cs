@@ -452,6 +452,115 @@ namespace FireCoop.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FirstPersonCamera_KeepsAimRigVisibleAndUsesFullBodyLockerPreview()
+        {
+            CaptureGlobalSettings();
+            var load = SceneManager.LoadSceneAsync(GameScenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            while (!load.isDone)
+            {
+                yield return null;
+            }
+
+            gameScene = SceneManager.GetSceneByPath(GameScenePath);
+            var runner = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root =>
+                    root.GetComponentsInChildren<FireCoopTrainingGame>(true))
+                .Single();
+            var frameCount = 0;
+            while (!runner.IsReady && runner.enabled && frameCount++ < ReadyFrameBudget)
+            {
+                yield return null;
+            }
+
+            Assert.That(runner.IsReady, Is.True, runner.LastError);
+            yield return null;
+
+            var gameplayCameraOffset =
+                runner.CameraPositionForTests - runner.PlayerPositionForTests;
+            Assert.That(runner.PlayerFirstPersonModeForTests, Is.True);
+            Assert.That(runner.CameraFieldOfViewForTests, Is.EqualTo(72f).Within(0.01f));
+            Assert.That(
+                Vector3.ProjectOnPlane(gameplayCameraOffset, Vector3.up).magnitude,
+                Is.LessThan(0.16f),
+                "The gameplay camera must remain inside the player capsule.");
+            Assert.That(gameplayCameraOffset.y, Is.InRange(1.95f, 2.16f));
+            Assert.That(
+                runner.PlayerFirstPersonOccluderRendererCountForTests,
+                Is.GreaterThan(0));
+            Assert.That(
+                runner.PlayerEnabledFirstPersonOccluderRendererCountForTests,
+                Is.Zero,
+                "The local torso and head must not occlude the first-person camera.");
+            Assert.That(runner.PlayerAimRigRendererCountForTests, Is.GreaterThan(0));
+            Assert.That(
+                runner.PlayerEnabledAimRigRendererCountForTests,
+                Is.EqualTo(runner.PlayerAimRigRendererCountForTests),
+                "Hands and nozzle must remain visible in first person.");
+            Assert.That(runner.SupplyHoseVisibleForTests, Is.True);
+            Assert.That(
+                runner.PeerFirstPersonModesForTests,
+                Is.All.False,
+                "Loopback peers must remain full-body characters.");
+            Assert.That(
+                runner.PeerEnabledFirstPersonOccluderRendererCountsForTests,
+                Is.EqualTo(runner.PeerFirstPersonOccluderRendererCountsForTests));
+
+            runner.SetLookAnglesForTests(37f, 18f);
+            yield return new WaitForSecondsRealtime(0.10f);
+            var expectedAimForward =
+                Quaternion.Euler(-18f, 37f, 0f) * Vector3.forward;
+            Assert.That(
+                Vector3.Angle(runner.VisualNozzleForwardForTests, expectedAimForward),
+                Is.LessThan(0.5f),
+                "Mouse yaw and pitch must drive the nozzle aim.");
+            var cameraAimTarget = runner.CameraAimTargetForTests;
+            var cameraTargetDirection =
+                (cameraAimTarget - runner.CameraPositionForTests).normalized;
+            Assert.That(
+                Vector3.Angle(runner.CameraForwardForTests, cameraTargetDirection),
+                Is.LessThan(0.1f),
+                "The first-person view must look at the nozzle's real hit point.");
+            var aimViewportPoint =
+                runner.WorldToCameraViewportForTests(cameraAimTarget);
+            Assert.That(aimViewportPoint.z, Is.GreaterThan(0f));
+            Assert.That(aimViewportPoint.x, Is.EqualTo(0.5f).Within(0.005f));
+            Assert.That(aimViewportPoint.y, Is.EqualTo(0.5f).Within(0.005f));
+
+            runner.OpenCustomizationForTests();
+            yield return new WaitForSecondsRealtime(0.75f);
+            var previewCameraOffset =
+                runner.CameraPositionForTests - runner.PlayerPositionForTests;
+            Assert.That(runner.CustomizationOpenForTests, Is.True);
+            Assert.That(runner.PlayerFirstPersonModeForTests, Is.False);
+            Assert.That(runner.CameraFieldOfViewForTests, Is.EqualTo(60f).Within(0.01f));
+            Assert.That(
+                runner.PlayerEnabledFirstPersonOccluderRendererCountForTests,
+                Is.EqualTo(runner.PlayerFirstPersonOccluderRendererCountForTests),
+                "The locker must restore the full body for customization.");
+            Assert.That(
+                Vector3.ProjectOnPlane(previewCameraOffset, Vector3.up).magnitude,
+                Is.GreaterThan(3f),
+                "The locker must use the existing full-body third-person preview.");
+
+            runner.CancelCustomizationForTests();
+            yield return new WaitForSecondsRealtime(0.10f);
+            var restoredCameraOffset =
+                runner.CameraPositionForTests - runner.PlayerPositionForTests;
+            Assert.That(runner.PlayerFirstPersonModeForTests, Is.True);
+            Assert.That(runner.CameraFieldOfViewForTests, Is.EqualTo(72f).Within(0.01f));
+            Assert.That(
+                runner.PlayerEnabledFirstPersonOccluderRendererCountForTests,
+                Is.Zero);
+            Assert.That(
+                Vector3.ProjectOnPlane(restoredCameraOffset, Vector3.up).magnitude,
+                Is.LessThan(0.16f));
+
+            runner.enabled = false;
+        }
+
+        [UnityTest]
         public IEnumerator TrainingGame_UsesAuthoritativeWaterForFireAndWetGrid()
         {
             CaptureGlobalSettings();
@@ -618,6 +727,10 @@ namespace FireCoop.Tests.PlayMode
             }
 
             Assert.That(runner.CustomizationOpenForTests, Is.True);
+            Assert.That(runner.PlayerFirstPersonModeForTests, Is.False);
+            Assert.That(
+                runner.PlayerEnabledFirstPersonOccluderRendererCountForTests,
+                Is.EqualTo(runner.PlayerFirstPersonOccluderRendererCountForTests));
             Assert.That(
                 runner.PlayerAppearanceSignatureForTests,
                 Is.EqualTo(previewAppearance.Signature));
@@ -696,6 +809,10 @@ namespace FireCoop.Tests.PlayMode
             }
 
             Assert.That(runner.CustomizationOpenForTests, Is.False);
+            Assert.That(runner.PlayerFirstPersonModeForTests, Is.True);
+            Assert.That(
+                runner.PlayerEnabledFirstPersonOccluderRendererCountForTests,
+                Is.Zero);
             Assert.That(runner.SprayReleaseGateActiveForTests, Is.True);
             Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
             Assert.That(
@@ -1044,13 +1161,31 @@ namespace FireCoop.Tests.PlayMode
             runner.MovePlayerForTests(new Vector3(-33f, 0.05f, 15.7f));
             runner.SetLookAnglesForTests(180f, 8f);
             yield return new WaitForSecondsRealtime(0.6f);
-            var indoorCameraDistance = Vector3.Distance(
-                runner.CameraPositionForTests,
-                runner.PlayerPositionForTests + Vector3.up * 1.45f);
+            var indoorCameraOffset =
+                runner.CameraPositionForTests - runner.PlayerPositionForTests;
             Assert.That(
-                indoorCameraDistance,
-                Is.LessThan(4.2f),
-                "The third-person camera must pull forward before crossing an apartment wall.");
+                Vector3.ProjectOnPlane(indoorCameraOffset, Vector3.up).magnitude,
+                Is.LessThan(0.16f),
+                "The indoor first-person camera must stay inside the player capsule.");
+            Assert.That(indoorCameraOffset.y, Is.InRange(1.95f, 2.16f));
+            var indoorPlayerController = runner
+                .GetComponentsInChildren<CharacterController>(true)
+                .Single();
+            var indoorCameraBlockers = UnityEngine.Physics.OverlapSphere(
+                    runner.CameraPositionForTests,
+                    0.20f,
+                    ~0,
+                    QueryTriggerInteraction.Ignore)
+                .Where(collider =>
+                    collider != indoorPlayerController &&
+                    !collider.transform.IsChildOf(
+                        indoorPlayerController.transform))
+                .Select(collider => collider.name)
+                .ToArray();
+            Assert.That(
+                indoorCameraBlockers,
+                Is.Empty,
+                "The first-person eye position must not clip apartment geometry.");
 
             var heavyPropIndex = Array.FindIndex(
                 runner.HouseholdProps,
@@ -1083,6 +1218,21 @@ namespace FireCoop.Tests.PlayMode
                 "A nearby visible heavy prop must be selectable through the real E path.");
             yield return new WaitForFixedUpdate();
             Assert.That(runner.HeldPropForTests, Is.SameAs(heavyProp));
+            runner.SetLookAnglesForTests(0f, 8f);
+            runner.SetMovementFacingForTests(Vector2.left);
+            runner.SetLookAnglesForTests(135f, 8f);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            var carriedPropDirection = Vector3.ProjectOnPlane(
+                heavyProp.Body.position - runner.PlayerPositionForTests,
+                Vector3.up).normalized;
+            var firstPersonFacing = Vector3.ProjectOnPlane(
+                runner.VisualNozzleForwardForTests,
+                Vector3.up).normalized;
+            Assert.That(
+                Vector3.Dot(carriedPropDirection, firstPersonFacing),
+                Is.GreaterThan(0.95f),
+                "A carried prop must follow a pure first-person view turn.");
             runner.SetLookAnglesForTests(0f, 8f);
             runner.SetMovementFacingForTests(Vector2.up);
             runner.MovePlayerForTests(new Vector3(-33.0f, 0.05f, 2.45f));
