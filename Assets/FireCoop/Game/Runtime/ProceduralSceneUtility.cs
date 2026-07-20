@@ -6,7 +6,7 @@ namespace FireCoop.Game
 {
     public sealed class FireCoopGamePalette
     {
-        private readonly List<Material> materials = new List<Material>(32);
+        private readonly List<Material> materials = new List<Material>(48);
 
         public Material Asphalt { get; }
         public Material Concrete { get; }
@@ -31,6 +31,14 @@ namespace FireCoop.Game
         public Material FlameParticle { get; }
         public Material SmokeParticle { get; }
         public Material EmberParticle { get; }
+        public Material WallCream { get; }
+        public Material Wood { get; }
+        public Material WoodDark { get; }
+        public Material Ceramic { get; }
+        public Material FabricBlue { get; }
+        public Material FabricGreen { get; }
+        public Material PlantGreen { get; }
+        public Material BathroomTile { get; }
 
         public FireCoopGamePalette()
         {
@@ -102,6 +110,38 @@ namespace FireCoop.Game
             EmberParticle = CreateParticle(
                 "Ember Particle",
                 new Color(1f, 0.52f, 0.04f, 0.92f));
+            WallCream = CreateLit(
+                "Apartment Warm Wall",
+                new Color(0.78f, 0.74f, 0.65f),
+                0.18f);
+            Wood = CreateLit(
+                "Apartment Oak",
+                new Color(0.48f, 0.25f, 0.09f),
+                0.38f);
+            WoodDark = CreateLit(
+                "Apartment Dark Wood",
+                new Color(0.19f, 0.075f, 0.025f),
+                0.30f);
+            Ceramic = CreateLit(
+                "Apartment Ceramic",
+                new Color(0.88f, 0.91f, 0.92f),
+                0.72f);
+            FabricBlue = CreateLit(
+                "Apartment Blue Fabric",
+                new Color(0.08f, 0.26f, 0.43f),
+                0.12f);
+            FabricGreen = CreateLit(
+                "Apartment Green Fabric",
+                new Color(0.16f, 0.38f, 0.27f),
+                0.10f);
+            PlantGreen = CreateLit(
+                "Apartment Plant Green",
+                new Color(0.08f, 0.40f, 0.15f),
+                0.16f);
+            BathroomTile = CreateLit(
+                "Apartment Bathroom Tile",
+                new Color(0.60f, 0.76f, 0.80f),
+                0.58f);
         }
 
         public void DestroyAll()

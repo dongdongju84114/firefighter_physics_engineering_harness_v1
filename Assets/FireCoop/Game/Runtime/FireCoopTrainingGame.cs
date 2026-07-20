@@ -16,7 +16,9 @@ namespace FireCoop.Game
     [DisallowMultipleComponent]
     public sealed class FireCoopTrainingGame : MonoBehaviour
     {
-        public const int FireTargetCount = 4;
+        public const int FireTargetCount = 6;
+        public const int RescueCivilianCount = 4;
+        public const int ExpectedInteractivePropCount = 30;
         public const int ExpectedWetTileCount = 8;
         public const int ExpectedLoopbackPeerCount = 4;
 
@@ -36,6 +38,15 @@ namespace FireCoop.Game
         private const float CameraShoulderOffset = 0.72f;
         private const float CameraPositionSharpness = 10f;
         private const float CameraRotationSharpness = 12f;
+        private const float CameraCollisionRadius = 0.24f;
+        private const float CameraCollisionPadding = 0.16f;
+        private const int CameraCollisionRefinementSteps = 8;
+        private const float InteractionRange = 2.85f;
+        private const float InteractionFacingThreshold = 0.36f;
+        private const float HeavyCarrySpeedMultiplier = 0.54f;
+        private const float MediumCarrySpeedMultiplier = 0.78f;
+        private const float SmallPropThrowSpeed = 8.5f;
+        private const float MediumPropThrowSpeed = 6.2f;
 
         private static readonly string[] SquadLabels =
         {
@@ -83,11 +94,14 @@ namespace FireCoop.Game
         private readonly List<PeerVisual> peerVisuals =
             new List<PeerVisual>(ExpectedLoopbackPeerCount - 1);
         private readonly List<Texture2D> runtimeTextures = new List<Texture2D>(8);
+        private readonly RaycastHit[] cameraCollisionHits = new RaycastHit[64];
+        private readonly Collider[] cameraOverlapColliders = new Collider[64];
 
         private FireCoopGamePalette palette;
         private TrainingYardLayout layout;
         private GameObject systemsRoot;
         private PhysicsTickCoordinator coordinator;
+        private PhysicsForceQueue forceQueue;
         private PhysicsDiagnosticsHub diagnostics;
         private FluidReceiverRegistry receiverRegistry;
         private HosePressureController pressureController;
@@ -96,6 +110,9 @@ namespace FireCoop.Game
         private FluidJetGameplayCaster gameplayCaster;
         private WettableSurface[] wetSurfaces = Array.Empty<WettableSurface>();
         private FireTarget[] fireTargets = Array.Empty<FireTarget>();
+        private RescueCivilian[] rescueCivilians = Array.Empty<RescueCivilian>();
+        private InteractiveHouseholdProp[] householdProps =
+            Array.Empty<InteractiveHouseholdProp>();
         private FireTarget activeSuppressionTarget;
         private FireTarget fireOutFeedbackTarget;
         private CharacterController characterController;
@@ -106,6 +123,12 @@ namespace FireCoop.Game
         private LineRenderer waterJetLine;
         private LineRenderer waterMistLine;
         private MaterialPropertyBlock wetPropertyBlock;
+        private InteractiveHouseholdProp heldProp;
+        private RescueCivilian escortingCivilian;
+        private RescueCivilian interactionCivilian;
+        private InteractiveHouseholdProp interactionProp;
+        private string interactionPrompt = string.Empty;
+        private string interactionToast = string.Empty;
 
         private ServerPhysicsAuthority serverAuthority;
         private NetworkPhysicsHarnessBootstrap networkBootstrap;
@@ -140,6 +163,7 @@ namespace FireCoop.Game
         private float suppressionFeedbackTimer;
         private float fireOutFeedbackTimer;
         private float customizationSavedTimer;
+        private float interactionToastTimer;
         private float originalFixedDeltaTime;
         private float originalTimeScale;
         private bool originalRunInBackground;
@@ -181,6 +205,10 @@ namespace FireCoop.Game
         public int FireCount => fireTargets?.Length ?? 0;
         public int ExtinguishedFireCount => fireTargets?.Count(target =>
             target != null && target.IsExtinguished) ?? 0;
+        public int CivilianCount => rescueCivilians?.Length ?? 0;
+        public int RescuedCivilianCount => rescueCivilians?.Count(civilian =>
+            civilian != null && civilian.IsRescued) ?? 0;
+        public int InteractivePropCount => householdProps?.Length ?? 0;
         public float AverageWetness01 => wetSurfaces == null || wetSurfaces.Length == 0
             ? 0f
             : wetSurfaces.Average(surface => surface != null ? surface.Wetness01 : 0f);
@@ -188,6 +216,8 @@ namespace FireCoop.Game
             pressureController != null ? pressureController.CurrentPressure01 : 0f;
         public bool MissionComplete => missionComplete;
         public FireTarget[] FireTargets => fireTargets;
+        public RescueCivilian[] RescueCivilians => rescueCivilians;
+        public InteractiveHouseholdProp[] HouseholdProps => householdProps;
         public WettableSurface[] WetSurfaces => wetSurfaces;
         public Vector3 PhysicsNozzleOutletPosition =>
             physicsNozzle?.Outlet != null ? physicsNozzle.Outlet.position : Vector3.zero;
@@ -243,6 +273,19 @@ namespace FireCoop.Game
             playerView?.HoseAttachment != null
                 ? playerView.HoseAttachment.position
                 : Vector3.zero;
+        public Vector3[] FireApproachPositionsForTests =>
+            layout.FireApproachPositions ?? Array.Empty<Vector3>();
+        public Vector3[] CivilianApproachPositionsForTests =>
+            layout.CivilianApproachPositions ?? Array.Empty<Vector3>();
+        public Vector3 RescueZonePositionForTests => layout.RescueZonePosition;
+        public float RescueZoneRadiusForTests => layout.RescueZoneRadius;
+        public string InteractionPromptForTests => interactionToastTimer > 0f
+            ? interactionToast
+            : interactionPrompt;
+        public InteractiveHouseholdProp HeldPropForTests => heldProp;
+        public RescueCivilian EscortingCivilianForTests => escortingCivilian;
+        public RescueCivilian InteractionCivilianForTests => interactionCivilian;
+        public InteractiveHouseholdProp InteractionPropForTests => interactionProp;
         public string[] PeerAppearanceSignaturesForTests => peerVisuals
             .Where(peer => peer?.View != null)
             .Select(peer => peer.View.CurrentAppearance.Signature)
@@ -326,7 +369,8 @@ namespace FireCoop.Game
             Debug.Log(
                 $"[FIRECOOP_GAME_READY] fires={FireCount} wetTiles={WetTileCount} " +
                 $"peers={NetworkConnectedPeerCount} mapParts={GeneratedMapPartCount} " +
-                $"firefighterParts={GeneratedFirefighterPartCount}");
+                $"firefighterParts={GeneratedFirefighterPartCount} " +
+                $"civilians={CivilianCount} props={InteractivePropCount}");
             StartCoroutine(EnableHoseSafetyAfterInitialPoseSettles());
 
             if (automatedSmoke)
@@ -359,6 +403,9 @@ namespace FireCoop.Game
             customizationSavedTimer = Mathf.Max(
                 0f,
                 customizationSavedTimer - Time.unscaledDeltaTime);
+            interactionToastTimer = Mathf.Max(
+                0f,
+                interactionToastTimer - Time.unscaledDeltaTime);
 
             if (!missionComplete && !paused && !customizationOpen)
             {
@@ -376,6 +423,13 @@ namespace FireCoop.Game
             }
 
             UpdatePressureInput();
+            if (!paused && !customizationOpen)
+            {
+                UpdateRescueCivilians();
+            }
+
+            UpdateInteractionTarget();
+            RecoverLostProps();
             UpdatePlayerPresentation();
             UpdatePeerVisuals();
             UpdateWaterPresentation();
@@ -400,6 +454,8 @@ namespace FireCoop.Game
                 nozzleBody.MoveRotation(bodyRotation);
                 nozzleBody.angularVelocity = Vector3.zero;
             }
+
+            UpdateCarriedPropPose();
         }
 
         private void LateUpdate()
@@ -423,7 +479,7 @@ namespace FireCoop.Game
             }
 
             var previewRight = Vector3.Cross(Vector3.up, previewForward).normalized;
-            var desiredPosition = customizationOpen
+            var rawDesiredPosition = customizationOpen
                 ? pivot +
                   (customizationBackView ? -previewForward : previewForward) * 4.35f -
                   previewRight * 1.05f +
@@ -431,10 +487,22 @@ namespace FireCoop.Game
                 : pivot - forward * CameraDistance +
                   right * CameraShoulderOffset +
                   Vector3.up * CameraHeightAbovePivot;
-            gameCamera.transform.position = Vector3.Lerp(
-                gameCamera.transform.position,
-                desiredPosition,
-                1f - Mathf.Exp(-CameraPositionSharpness * Time.unscaledDeltaTime));
+            var desiredPosition = ResolveCameraCollision(
+                pivot,
+                rawDesiredPosition);
+            var currentDistance = Vector3.Distance(
+                pivot,
+                gameCamera.transform.position);
+            var desiredDistance = Vector3.Distance(pivot, desiredPosition);
+            var cameraCandidate = desiredDistance + 0.05f < currentDistance
+                ? desiredPosition
+                : Vector3.Lerp(
+                    gameCamera.transform.position,
+                    desiredPosition,
+                    1f - Mathf.Exp(-CameraPositionSharpness * Time.unscaledDeltaTime));
+            gameCamera.transform.position = ResolveCameraCollision(
+                pivot,
+                cameraCandidate);
             var target = customizationOpen
                 ? player.position + Vector3.up * 1.32f
                 : GetCameraAimTarget();
@@ -472,6 +540,101 @@ namespace FireCoop.Game
             return characterController.transform.position +
                    Vector3.up * CameraPivotHeight +
                    aimRotation * Vector3.forward * MaximumNozzleRange;
+        }
+
+        private Vector3 ResolveCameraCollision(
+            Vector3 pivot,
+            Vector3 desiredPosition)
+        {
+            var offset = desiredPosition - pivot;
+            var distance = offset.magnitude;
+            if (distance <= 0.001f)
+            {
+                return desiredPosition;
+            }
+
+            if (!IsCameraPositionClear(pivot))
+            {
+                return pivot;
+            }
+
+            var direction = offset / distance;
+            var hitCount = UnityEngine.Physics.SphereCastNonAlloc(
+                pivot,
+                CameraCollisionRadius,
+                direction,
+                cameraCollisionHits,
+                distance,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+            var nearest = distance;
+            for (var i = 0; i < hitCount; i++)
+            {
+                var hit = cameraCollisionHits[i];
+                var collider = hit.collider;
+                if (IsIgnoredCameraCollider(collider))
+                {
+                    continue;
+                }
+
+                nearest = Mathf.Min(nearest, hit.distance);
+            }
+
+            var resolvedDistance = nearest < distance
+                ? Mathf.Clamp(nearest - CameraCollisionPadding, 0f, distance)
+                : distance;
+            var candidate = pivot + direction * resolvedDistance;
+            if (IsCameraPositionClear(candidate))
+            {
+                return candidate;
+            }
+
+            var clearDistance = 0f;
+            var blockedDistance = resolvedDistance;
+            for (var step = 0; step < CameraCollisionRefinementSteps; step++)
+            {
+                var probeDistance = (clearDistance + blockedDistance) * 0.5f;
+                var probe = pivot + direction * probeDistance;
+                if (IsCameraPositionClear(probe))
+                {
+                    clearDistance = probeDistance;
+                }
+                else
+                {
+                    blockedDistance = probeDistance;
+                }
+            }
+
+            return pivot + direction * clearDistance;
+        }
+
+        private bool IsCameraPositionClear(Vector3 position)
+        {
+            var overlapCount = UnityEngine.Physics.OverlapSphereNonAlloc(
+                position,
+                CameraCollisionRadius,
+                cameraOverlapColliders,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < overlapCount; i++)
+            {
+                if (!IsIgnoredCameraCollider(cameraOverlapColliders[i]))
+                {
+                    return false;
+                }
+            }
+
+            return overlapCount < cameraOverlapColliders.Length;
+        }
+
+        private bool IsIgnoredCameraCollider(Collider collider)
+        {
+            return collider == null ||
+                   collider == characterController ||
+                   (characterController != null &&
+                    collider.transform.IsChildOf(characterController.transform)) ||
+                   (heldProp != null &&
+                    collider.transform.IsChildOf(heldProp.transform));
         }
 
         private void OnDestroy()
@@ -591,6 +754,36 @@ namespace FireCoop.Game
             MoveCharacter(Vector3.zero, Mathf.Max(0f, deltaTime), false);
         }
 
+        public bool TryInteractForTests()
+        {
+            UpdateInteractionTarget();
+            return HandleInteractionInput();
+        }
+
+        public bool ReleaseHeldPropForTests(bool throwProp)
+        {
+            return ReleaseHeldProp(throwProp);
+        }
+
+        public void UpdateRescueForTests(float deltaTime)
+        {
+            UpdateRescueCivilians(Mathf.Max(0f, deltaTime));
+            UpdateMissionState();
+        }
+
+        public Vector3[] GetCivilianEvacuationRouteForTests(int civilianIndex)
+        {
+            if (layout.CivilianEvacuationRoutes == null ||
+                civilianIndex < 0 ||
+                civilianIndex >= layout.CivilianEvacuationRoutes.Length)
+            {
+                return Array.Empty<Vector3>();
+            }
+
+            return layout.CivilianEvacuationRoutes[civilianIndex] ??
+                   Array.Empty<Vector3>();
+        }
+
         public Vector3 WorldToCameraViewportForTests(Vector3 worldPosition)
         {
             return gameCamera != null
@@ -615,6 +808,29 @@ namespace FireCoop.Game
             characterController.transform.position = worldPosition;
             characterController.enabled = true;
             verticalVelocity = 0f;
+
+            if (playerView?.NozzleOutlet == null ||
+                physicsNozzle?.NozzleBody == null ||
+                nozzleAnchorBody == null)
+            {
+                return;
+            }
+
+            GetDesiredPhysicsNozzleBodyPose(
+                out var nozzlePosition,
+                out var nozzleRotation);
+            nozzleAnchorBody.position = nozzlePosition;
+            nozzleAnchorBody.rotation = nozzleRotation;
+            var nozzleBody = physicsNozzle.NozzleBody;
+            nozzleBody.position = nozzlePosition;
+            nozzleBody.rotation = nozzleRotation;
+            if (!nozzleBody.isKinematic)
+            {
+                nozzleBody.linearVelocity = Vector3.zero;
+                nozzleBody.angularVelocity = Vector3.zero;
+            }
+
+            UnityEngine.Physics.SyncTransforms();
         }
 
         public void ResetMission()
@@ -636,6 +852,29 @@ namespace FireCoop.Game
             {
                 fireTargets[i]?.ResetTarget();
             }
+
+            if (heldProp != null)
+            {
+                heldProp.Release(Vector3.zero);
+                heldProp = null;
+            }
+
+            for (var i = 0; i < householdProps.Length; i++)
+            {
+                householdProps[i]?.ResetProp();
+            }
+
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                rescueCivilians[i]?.ResetCivilian();
+            }
+
+            escortingCivilian = null;
+            interactionCivilian = null;
+            interactionProp = null;
+            interactionPrompt = string.Empty;
+            interactionToast = string.Empty;
+            interactionToastTimer = 0f;
 
             MovePlayerForTests(layout.PlayerSpawn);
             yaw = 0f;
@@ -678,10 +917,13 @@ namespace FireCoop.Game
             palette = new FireCoopGamePalette();
             wetPropertyBlock = new MaterialPropertyBlock();
             layout = TrainingYardMapBuilder.Build(transform, palette);
-            if (!BuildPhysicsSystems() ||
+            if (!ValidateLayout() ||
+                !BuildPhysicsSystems() ||
                 !BuildPlayer() ||
                 !BuildWetGridVisuals() ||
                 !BuildFireTargets() ||
+                !BuildHouseholdProps() ||
+                !BuildRescueCivilians() ||
                 !SetupLoopbackNetwork())
             {
                 return false;
@@ -690,6 +932,32 @@ namespace FireCoop.Game
             BuildPeerVisuals();
             BuildHoseAndWaterVisuals();
             return true;
+        }
+
+        private bool ValidateLayout()
+        {
+            var valid = layout.FirePositions != null &&
+                        layout.FireApproachPositions != null &&
+                        layout.FireNames != null &&
+                        layout.FirePositions.Length == FireTargetCount &&
+                        layout.FireApproachPositions.Length == FireTargetCount &&
+                        layout.FireNames.Length == FireTargetCount &&
+                        layout.CivilianPositions != null &&
+                        layout.CivilianApproachPositions != null &&
+                        layout.CivilianEvacuationRoutes != null &&
+                        layout.CivilianNames != null &&
+                        layout.CivilianRequiredFireIndices != null &&
+                        layout.CivilianPositions.Length == RescueCivilianCount &&
+                        layout.CivilianApproachPositions.Length == RescueCivilianCount &&
+                        layout.CivilianEvacuationRoutes.Length == RescueCivilianCount &&
+                        layout.CivilianNames.Length == RescueCivilianCount &&
+                        layout.CivilianRequiredFireIndices.Length == RescueCivilianCount &&
+                        layout.CivilianRequiredFireIndices.All(index =>
+                            index >= 0 && index < FireTargetCount) &&
+                        layout.CivilianEvacuationRoutes.All(route =>
+                            route != null && route.Length > 0) &&
+                        layout.RescueZoneRadius > 0f;
+            return valid || Fail("TRAINING_GAME_LAYOUT_INVALID");
         }
 
         private void CleanupRuntime(bool destroyGeneratedChildren)
@@ -740,8 +1008,15 @@ namespace FireCoop.Game
             peerVisuals.Clear();
             wetSurfaces = Array.Empty<WettableSurface>();
             fireTargets = Array.Empty<FireTarget>();
+            rescueCivilians = Array.Empty<RescueCivilian>();
+            householdProps = Array.Empty<InteractiveHouseholdProp>();
             activeSuppressionTarget = null;
             fireOutFeedbackTarget = null;
+            heldProp = null;
+            escortingCivilian = null;
+            interactionCivilian = null;
+            interactionProp = null;
+            forceQueue = null;
             RestoreGlobalSettings();
             if (instance == this)
             {
@@ -755,6 +1030,7 @@ namespace FireCoop.Game
             systemsRoot.name = "Wet Surface Physics World (Game)";
             systemsRoot.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             coordinator = systemsRoot.GetComponent<PhysicsTickCoordinator>();
+            forceQueue = systemsRoot.GetComponent<PhysicsForceQueue>();
             diagnostics = systemsRoot.GetComponent<PhysicsDiagnosticsHub>();
             receiverRegistry = systemsRoot.GetComponent<FluidReceiverRegistry>();
             pressureController = systemsRoot.GetComponentInChildren<HosePressureController>();
@@ -767,6 +1043,7 @@ namespace FireCoop.Game
                 .ToArray();
 
             if (coordinator == null ||
+                forceQueue == null ||
                 diagnostics == null ||
                 receiverRegistry == null ||
                 pressureController == null ||
@@ -1009,6 +1286,58 @@ namespace FireCoop.Game
             return true;
         }
 
+        private bool BuildHouseholdProps()
+        {
+            householdProps = GetComponentsInChildren<InteractiveHouseholdProp>(true)
+                .Where(prop => prop != null)
+                .OrderBy(prop => prop.StableId)
+                .ToArray();
+            if (householdProps.Length != ExpectedInteractivePropCount ||
+                forceQueue == null ||
+                receiverRegistry == null ||
+                physicsNozzle?.Outlet == null)
+            {
+                return Fail("TRAINING_GAME_HOUSEHOLD_PROP_COUNT_INVALID");
+            }
+
+            for (var i = 0; i < householdProps.Length; i++)
+            {
+                var prop = householdProps[i];
+                if (!prop.Activate(
+                        receiverRegistry,
+                        forceQueue,
+                        physicsNozzle.Outlet))
+                {
+                    return Fail($"TRAINING_GAME_HOUSEHOLD_PROP_BINDING_FAILED_{i + 1}");
+                }
+            }
+
+            return true;
+        }
+
+        private bool BuildRescueCivilians()
+        {
+            rescueCivilians = new RescueCivilian[RescueCivilianCount];
+            var root = new GameObject("Apartment Rescue Civilians").transform;
+            root.SetParent(transform, false);
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                var civilianObject = new GameObject($"Rescue Civilian {i + 1:00}");
+                civilianObject.transform.SetParent(root, false);
+                var civilian = civilianObject.AddComponent<RescueCivilian>();
+                civilian.Configure(
+                    i + 1,
+                    layout.CivilianNames[i],
+                    layout.CivilianPositions[i],
+                    layout.CivilianRequiredFireIndices[i],
+                    palette);
+                civilian.StateChanged += HandleCivilianStateChanged;
+                rescueCivilians[i] = civilian;
+            }
+
+            return rescueCivilians.All(civilian => civilian != null);
+        }
+
         private bool SetupLoopbackNetwork()
         {
             var runtimeObject = new GameObject("Local Loopback Network Runtime");
@@ -1147,7 +1476,10 @@ namespace FireCoop.Game
                 return Fail("TRAINING_GAME_COORDINATOR_COUNT_INVALID");
             }
 
-            if (FireCount != FireTargetCount || WetTileCount != ExpectedWetTileCount)
+            if (FireCount != FireTargetCount ||
+                WetTileCount != ExpectedWetTileCount ||
+                CivilianCount != RescueCivilianCount ||
+                InteractivePropCount != ExpectedInteractivePropCount)
             {
                 return Fail("TRAINING_GAME_OBJECT_COUNT_INVALID");
             }
@@ -1319,6 +1651,17 @@ namespace FireCoop.Game
             pitch = Mathf.Clamp(pitch, -24f, 46f);
             ApplyAimTransform();
 
+            if (Input.GetKeyDown(KeyCode.E))
+            {
+                UpdateInteractionTarget();
+                HandleInteractionInput();
+            }
+
+            if (Input.GetMouseButtonDown(1) && heldProp != null)
+            {
+                ReleaseHeldProp(heldProp.CanThrow);
+            }
+
             var horizontal = (Input.GetKey(KeyCode.D) ? 1f : 0f) -
                              (Input.GetKey(KeyCode.A) ? 1f : 0f);
             var vertical = (Input.GetKey(KeyCode.W) ? 1f : 0f) -
@@ -1328,12 +1671,19 @@ namespace FireCoop.Game
             var movement = yawRotation * new Vector3(input.x, 0f, input.y);
             moveAmount = input.magnitude;
             var speed = Input.GetKey(KeyCode.LeftShift) ? SprintSpeed : WalkSpeed;
+            if (heldProp != null)
+            {
+                speed *= heldProp.IsHeavy
+                    ? HeavyCarrySpeedMultiplier
+                    : MediumCarrySpeedMultiplier;
+            }
 
             UpdateBodyFacing(movement, false);
             MoveCharacter(
                 movement * speed,
                 Time.deltaTime,
-                Input.GetKeyDown(KeyCode.Space));
+                Input.GetKeyDown(KeyCode.Space) &&
+                (heldProp == null || !heldProp.IsHeavy));
             if (characterController.transform.position.y < -4f)
             {
                 MovePlayerForTests(layout.PlayerSpawn);
@@ -1342,6 +1692,362 @@ namespace FireCoop.Game
                 pitch = 8f;
                 ApplyAimTransform();
             }
+        }
+
+        private void UpdateInteractionTarget()
+        {
+            interactionCivilian = null;
+            interactionProp = null;
+            interactionPrompt = string.Empty;
+            if (!IsReady || paused || customizationOpen || missionComplete ||
+                characterController == null || playerView?.NozzleOutlet == null)
+            {
+                return;
+            }
+
+            if (heldProp != null)
+            {
+                interactionPrompt = heldProp.CanThrow
+                    ? $"E  DROP   •   RMB  THROW   •   {heldProp.DisplayName}"
+                    : $"E / RMB  PLACE   •   HEAVY LOAD   •   {heldProp.DisplayName}";
+                return;
+            }
+
+            if (escortingCivilian != null && escortingCivilian.IsFollowing)
+            {
+                interactionPrompt =
+                    $"ESCORT {escortingCivilian.DisplayName} TO THE GREEN SAFE ZONE";
+                return;
+            }
+
+            var origin = characterController.transform.position + Vector3.up * 1.15f;
+            var aimForward = playerView.NozzleOutlet.forward.normalized;
+            var bestScore = float.PositiveInfinity;
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                var civilian = rescueCivilians[i];
+                if (civilian == null ||
+                    civilian.State != RescueCivilianState.Trapped ||
+                    !TryScoreInteraction(
+                        origin,
+                        aimForward,
+                        civilian.InteractionPoint,
+                        null,
+                        out var score) ||
+                    score >= bestScore)
+                {
+                    continue;
+                }
+
+                bestScore = score - 0.15f;
+                interactionCivilian = civilian;
+                interactionProp = null;
+            }
+
+            for (var i = 0; i < householdProps.Length; i++)
+            {
+                var prop = householdProps[i];
+                if (prop == null ||
+                    prop.IsCarried ||
+                    !TryScoreInteraction(
+                        origin,
+                        aimForward,
+                        prop.InteractionPoint,
+                        prop.transform,
+                        out var score) ||
+                    score >= bestScore)
+                {
+                    continue;
+                }
+
+                bestScore = score;
+                interactionCivilian = null;
+                interactionProp = prop;
+            }
+
+            if (interactionCivilian != null)
+            {
+                var requiredFire = GetRequiredFire(interactionCivilian);
+                interactionPrompt = requiredFire != null && !requiredFire.IsExtinguished
+                    ? $"ROOM TOO HOT   •   EXTINGUISH {requiredFire.DisplayName} FIRST"
+                    : $"E  ASSIST {interactionCivilian.DisplayName}   •   ESCORT TO SAFE ZONE";
+            }
+            else if (interactionProp != null)
+            {
+                interactionPrompt = interactionProp.IsHeavy
+                    ? $"E  LIFT {interactionProp.DisplayName}   •   CAN BLOCK DOORWAYS"
+                    : $"E  PICK UP {interactionProp.DisplayName}   •   WATER CAN PUSH IT";
+            }
+        }
+
+        private bool TryScoreInteraction(
+            Vector3 origin,
+            Vector3 aimForward,
+            Vector3 target,
+            Transform targetRoot,
+            out float score)
+        {
+            score = float.PositiveInfinity;
+            var direction = target - origin;
+            var distance = direction.magnitude;
+            if (distance <= 0.05f || distance > InteractionRange)
+            {
+                return false;
+            }
+
+            var facing = Vector3.Dot(aimForward, direction / distance);
+            if (facing < InteractionFacingThreshold ||
+                !HasInteractionLineOfSight(origin, target, targetRoot))
+            {
+                return false;
+            }
+
+            score = distance + (1f - facing) * 0.85f;
+            return true;
+        }
+
+        private static bool HasInteractionLineOfSight(
+            Vector3 origin,
+            Vector3 target,
+            Transform targetRoot)
+        {
+            var direction = target - origin;
+            var distance = direction.magnitude;
+            var rayDistance = targetRoot == null
+                ? Mathf.Max(0f, distance - 0.12f)
+                : distance + 0.12f;
+            if (rayDistance <= 0.001f ||
+                !UnityEngine.Physics.Raycast(
+                    origin,
+                    direction / distance,
+                    out var hit,
+                    rayDistance,
+                    ~0,
+                    QueryTriggerInteraction.Ignore))
+            {
+                return true;
+            }
+
+            return targetRoot != null &&
+                   (hit.collider.transform == targetRoot ||
+                    hit.collider.transform.IsChildOf(targetRoot));
+        }
+
+        private bool HandleInteractionInput()
+        {
+            if (!IsReady || paused || customizationOpen || missionComplete ||
+                coordinator == null || !coordinator.HasSimulationAuthority)
+            {
+                return false;
+            }
+
+            if (heldProp != null)
+            {
+                return ReleaseHeldProp(false);
+            }
+
+            if (interactionCivilian != null)
+            {
+                var requiredFire = GetRequiredFire(interactionCivilian);
+                if (requiredFire != null && !requiredFire.IsExtinguished)
+                {
+                    ShowInteractionToast(
+                        $"TOO HOT TO ENTER   •   EXTINGUISH {requiredFire.DisplayName}",
+                        2.2f);
+                    return false;
+                }
+
+                if (escortingCivilian != null && escortingCivilian.IsFollowing)
+                {
+                    ShowInteractionToast("FINISH THE CURRENT RESCUE FIRST", 1.8f);
+                    return false;
+                }
+
+                if (!interactionCivilian.TryBeginEscort(
+                        true,
+                        characterController.transform.position))
+                {
+                    return false;
+                }
+
+                escortingCivilian = interactionCivilian;
+                ShowInteractionToast(
+                    $"{escortingCivilian.DisplayName} IS FOLLOWING   •   REACH SAFE ZONE",
+                    2.5f);
+                interactionCivilian = null;
+                return true;
+            }
+
+            if (interactionProp == null || escortingCivilian != null)
+            {
+                return false;
+            }
+
+            if (!interactionProp.BeginCarry(characterController))
+            {
+                return false;
+            }
+
+            heldProp = interactionProp;
+            interactionProp = null;
+            ShowInteractionToast(
+                heldProp.IsHeavy
+                    ? $"LIFTING {heldProp.DisplayName}   •   MOVEMENT SLOWED"
+                    : $"PICKED UP {heldProp.DisplayName}   •   RMB TO THROW",
+                1.8f);
+            return true;
+        }
+
+        private FireTarget GetRequiredFire(RescueCivilian civilian)
+        {
+            if (civilian == null ||
+                civilian.RequiredFireIndex < 0 ||
+                civilian.RequiredFireIndex >= fireTargets.Length)
+            {
+                return null;
+            }
+
+            return fireTargets[civilian.RequiredFireIndex];
+        }
+
+        private bool ReleaseHeldProp(bool throwProp)
+        {
+            if (heldProp == null)
+            {
+                return false;
+            }
+
+            var released = heldProp;
+            var velocity = Vector3.zero;
+            if (throwProp && released.CanThrow && playerView?.NozzleOutlet != null)
+            {
+                var speed = released.Size == HouseholdPropSize.Small
+                    ? SmallPropThrowSpeed
+                    : MediumPropThrowSpeed;
+                velocity = playerView.NozzleOutlet.forward.normalized * speed +
+                           Vector3.up * 1.15f;
+            }
+
+            heldProp = null;
+            released.Release(velocity);
+            ShowInteractionToast(
+                velocity.sqrMagnitude > 0.01f
+                    ? $"THREW {released.DisplayName}"
+                    : $"PLACED {released.DisplayName}",
+                1.35f);
+            return true;
+        }
+
+        private void UpdateCarriedPropPose()
+        {
+            if (heldProp == null || characterController == null)
+            {
+                return;
+            }
+
+            var forward = playerView != null
+                ? Vector3.ProjectOnPlane(playerView.BodyForward, Vector3.up).normalized
+                : characterController.transform.forward;
+            if (forward.sqrMagnitude <= 0.001f)
+            {
+                forward = characterController.transform.forward;
+            }
+
+            var right = Vector3.Cross(Vector3.up, forward).normalized;
+            var distance = heldProp.IsHeavy ? 1.65f : 1.05f;
+            var height = heldProp.IsHeavy
+                ? 0.10f
+                : heldProp.Size == HouseholdPropSize.Small
+                    ? 1.08f
+                    : 0.58f;
+            var lateral = heldProp.IsHeavy ? 0f : -0.48f;
+            var position = characterController.transform.position +
+                           forward * distance +
+                           right * lateral +
+                           Vector3.up * height;
+            var rotation = Quaternion.LookRotation(forward, Vector3.up);
+            heldProp.MoveCarried(position, rotation);
+        }
+
+        private void UpdateRescueCivilians()
+        {
+            UpdateRescueCivilians(Time.deltaTime);
+        }
+
+        private void UpdateRescueCivilians(float deltaTime)
+        {
+            if (characterController == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                var civilian = rescueCivilians[i];
+                if (civilian == null)
+                {
+                    continue;
+                }
+
+                if (civilian.IsFollowing &&
+                    coordinator != null &&
+                    coordinator.HasSimulationAuthority)
+                {
+                    civilian.UpdateEscort(
+                        characterController.transform.position,
+                        characterController.transform.forward,
+                        deltaTime);
+                    civilian.TryCompleteRescue(
+                        layout.RescueZonePosition,
+                        layout.RescueZoneRadius);
+                }
+
+                civilian.UpdatePresentation(Time.time);
+            }
+        }
+
+        private void HandleCivilianStateChanged(
+            RescueCivilian civilian,
+            RescueCivilianState state)
+        {
+            if (civilian == null)
+            {
+                return;
+            }
+
+            if (state == RescueCivilianState.Rescued)
+            {
+                if (escortingCivilian == civilian)
+                {
+                    escortingCivilian = null;
+                }
+
+                ShowInteractionToast(
+                    $"CIVILIAN RESCUED   •   {civilian.DisplayName}   •   " +
+                    $"{RescuedCivilianCount}/{RescueCivilianCount}",
+                    2.8f);
+                Debug.Log(
+                    $"[FIRECOOP_GAME_CIVILIAN_RESCUED] civilian={civilian.DisplayName} " +
+                    $"rescued={RescuedCivilianCount}/{RescueCivilianCount}");
+            }
+        }
+
+        private void RecoverLostProps()
+        {
+            for (var i = 0; i < householdProps.Length; i++)
+            {
+                var prop = householdProps[i];
+                if (prop != null && prop.NeedsRecovery)
+                {
+                    prop.ResetProp();
+                }
+            }
+        }
+
+        private void ShowInteractionToast(string text, float seconds)
+        {
+            interactionToast = text ?? string.Empty;
+            interactionToastTimer = Mathf.Max(0f, seconds);
         }
 
         private bool TryStartJump()
@@ -1621,7 +2327,9 @@ namespace FireCoop.Game
 
         private void UpdateMissionState()
         {
-            if (missionComplete || ExtinguishedFireCount < FireTargetCount)
+            if (missionComplete ||
+                ExtinguishedFireCount < FireTargetCount ||
+                RescuedCivilianCount < RescueCivilianCount)
             {
                 return;
             }
@@ -1630,7 +2338,8 @@ namespace FireCoop.Game
             sprayOverride = false;
             Debug.Log(
                 $"[FIRECOOP_GAME_MISSION_COMPLETE] seconds={missionElapsed:F1} " +
-                $"averageWetness={AverageWetness01:F3} peers={NetworkConnectedPeerCount}");
+                $"averageWetness={AverageWetness01:F3} peers={NetworkConnectedPeerCount} " +
+                $"rescued={RescuedCivilianCount}");
         }
 
         private void HandleFireSuppressionApplied(FireTarget target, float appliedDelta01)
@@ -1677,9 +2386,7 @@ namespace FireCoop.Game
             {
                 var target = fireTargets[i];
                 var targetPoint = target.transform.position + Vector3.up * 0.72f;
-                var approachDirection = new Vector3(0f, 0f, -1f);
-                var approach = target.transform.position + approachDirection * 5.2f;
-                approach.y = 0.05f;
+                var approach = layout.FireApproachPositions[i];
                 MovePlayerForTests(approach);
                 AimAtForTests(targetPoint);
                 sprayOverride = false;
@@ -1714,6 +2421,63 @@ namespace FireCoop.Game
                 }
             }
 
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                var civilian = rescueCivilians[i];
+                MovePlayerForTests(layout.CivilianApproachPositions[i]);
+                for (var aimSettleFrame = 0; aimSettleFrame < 4; aimSettleFrame++)
+                {
+                    AimAtForTests(civilian.InteractionPoint);
+                    yield return null;
+                }
+
+                if (!TryInteractForTests() || !civilian.IsFollowing)
+                {
+                    Fail($"TRAINING_GAME_SMOKE_CIVILIAN_ASSIST_FAILED_{i + 1}");
+                    Debug.LogError($"[FIRECOOP_GAME_SMOKE_FAIL] {LastError}");
+                    Application.Quit(4);
+                    yield break;
+                }
+
+                var route = layout.CivilianEvacuationRoutes[i];
+                var routeStart = characterController.transform.position;
+                for (var routeIndex = 0; routeIndex < route.Length; routeIndex++)
+                {
+                    var routeEnd = route[routeIndex];
+                    var stepCount = Mathf.Max(
+                        1,
+                        Mathf.CeilToInt(Vector3.Distance(routeStart, routeEnd) / 0.75f));
+                    for (var routeStep = 1; routeStep <= stepCount; routeStep++)
+                    {
+                        MovePlayerForTests(Vector3.Lerp(
+                            routeStart,
+                            routeEnd,
+                            routeStep / (float)stepCount));
+                        UpdateRescueCivilians(0.21f);
+                        yield return null;
+                    }
+
+                    routeStart = routeEnd;
+                }
+
+                var rescueBudget = 180;
+                while (!civilian.IsRescued && rescueBudget-- > 0)
+                {
+                    UpdateRescueCivilians(0.21f);
+                    yield return null;
+                }
+
+                if (!civilian.IsRescued)
+                {
+                    Fail($"TRAINING_GAME_SMOKE_CIVILIAN_RESCUE_FAILED_{i + 1}");
+                    Debug.LogError($"[FIRECOOP_GAME_SMOKE_FAIL] {LastError}");
+                    Application.Quit(5);
+                    yield break;
+                }
+
+                yield return null;
+            }
+
             var wetTarget = wetSurfaces[wetSurfaces.Length / 2];
             var wetPoint = wetTarget.TargetCollider.bounds.center;
             MovePlayerForTests(new Vector3(wetPoint.x, 0.05f, wetPoint.z - 3.3f));
@@ -1742,6 +2506,7 @@ namespace FireCoop.Game
 
             Debug.Log(
                 $"[FIRECOOP_GAME_SMOKE_PASS] fires={ExtinguishedFireCount} " +
+                $"civilians={RescuedCivilianCount} props={InteractivePropCount} " +
                 $"wetness={wetTarget.Wetness01:F3} peers={NetworkConnectedPeerCount} " +
                 $"coordinators={ActiveCoordinatorCount}");
             Application.Quit(0);
@@ -1908,6 +2673,7 @@ namespace FireCoop.Game
             {
                 DrawCrosshair();
                 DrawFireFeedback();
+                DrawInteractionPrompt();
                 if (introTimer > 0f)
                 {
                     DrawIntroCard();
@@ -1933,13 +2699,13 @@ namespace FireCoop.Game
 
         private void DrawMissionPanel()
         {
-            var panel = new Rect(28f, 28f, 440f, 278f);
+            var panel = new Rect(28f, 28f, 530f, 414f);
             DrawPanel(panel, new Color(0.015f, 0.025f, 0.045f, 0.91f));
-            GUI.Label(new Rect(50f, 44f, 390f, 34f), "FIRECOOP // TRAINING YARD", titleStyle);
-            GUI.Label(new Rect(50f, 78f, 390f, 26f),
-                $"MISSION 04   •   {FormatTime(missionElapsed)}   •   AUTHORITY 60 Hz",
+            GUI.Label(new Rect(50f, 44f, 480f, 34f), "FIRECOOP // APARTMENT RESCUE", titleStyle);
+            GUI.Label(new Rect(50f, 78f, 480f, 26f),
+                $"MISSION 05   •   {FormatTime(missionElapsed)}   •   AUTHORITY 60 Hz",
                 smallStyle);
-            GUI.Label(new Rect(50f, 110f, 390f, 24f),
+            GUI.Label(new Rect(50f, 110f, 480f, 24f),
                 $"EXTINGUISH ALL FIRE SOURCES   {ExtinguishedFireCount}/{FireTargetCount}",
                 sectionStyle);
 
@@ -1947,19 +2713,39 @@ namespace FireCoop.Game
             {
                 var fire = fireTargets[i];
                 var y = 143f + i * 31f;
-                GUI.Label(new Rect(52f, y, 170f, 23f),
+                GUI.Label(new Rect(52f, y, 250f, 23f),
                     fire.IsExtinguished ? $"✓  {fire.DisplayName}" : $"●  {fire.DisplayName}",
                     fireNameStyle);
                 DrawProgressBar(
-                    new Rect(225f, y + 5f, 156f, 12f),
+                    new Rect(310f, y + 5f, 150f, 12f),
                     fire.Suppression01,
                     fire.IsExtinguished
                         ? new Color(0.10f, 0.86f, 0.52f)
                         : new Color(0.12f, 0.76f, 1f));
                 GUI.Label(
-                    new Rect(389f, y - 1f, 50f, 23f),
+                    new Rect(470f, y - 1f, 58f, 23f),
                     $"{fire.Suppression01 * 100f:0}%",
                     smallStyle);
+            }
+
+            GUI.Label(new Rect(50f, 334f, 480f, 24f),
+                $"RESCUE CIVILIANS TO SAFE ZONE   {RescuedCivilianCount}/{RescueCivilianCount}",
+                sectionStyle);
+            for (var i = 0; i < rescueCivilians.Length; i++)
+            {
+                var civilian = rescueCivilians[i];
+                var column = i % 2;
+                var row = i / 2;
+                var state = civilian.State switch
+                {
+                    RescueCivilianState.Trapped => "TRAPPED",
+                    RescueCivilianState.Following => "ESCORT",
+                    _ => "SAFE",
+                };
+                GUI.Label(
+                    new Rect(52f + column * 238f, 365f + row * 24f, 230f, 23f),
+                    $"{(civilian.IsRescued ? "✓" : "●")}  {civilian.DisplayName.Replace("CIVILIAN ", string.Empty)}  {state}",
+                    fireNameStyle);
             }
         }
 
@@ -2007,7 +2793,7 @@ namespace FireCoop.Game
                 "WASD MOVE   SHIFT SPRINT   SPACE JUMP   MOUSE AIM   LMB SPRAY",
                 smallStyle);
             GUI.Label(new Rect(1000f, 841f, 540f, 26f),
-                "C GEAR LOCKER   R RESET   P PAUSE   ESC CURSOR   ARROWS ALT AIM",
+                "E ASSIST / PICK UP   RMB THROW / PLACE   C GEAR   R RESET   P PAUSE",
                 smallStyle);
         }
 
@@ -2332,15 +3118,40 @@ namespace FireCoop.Game
                 color);
         }
 
+        private void DrawInteractionPrompt()
+        {
+            var text = interactionToastTimer > 0f
+                ? interactionToast
+                : interactionPrompt;
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            var warning = text.Contains("TOO HOT") ||
+                          text.Contains("ROOM TOO HOT");
+            var color = warning
+                ? new Color(1f, 0.38f, 0.08f)
+                : text.Contains("RESCUED") || text.Contains("SAFE ZONE")
+                    ? new Color(0.18f, 0.94f, 0.48f)
+                    : new Color(0.25f, 0.86f, 1f);
+            DrawPanel(
+                new Rect(480f, 580f, 640f, 58f),
+                new Color(0.008f, 0.025f, 0.045f, 0.94f));
+            GUI.color = color;
+            GUI.Label(new Rect(500f, 591f, 600f, 34f), text, centerStyle);
+            GUI.color = Color.white;
+        }
+
         private void DrawIntroCard()
         {
-            var panel = new Rect(545f, 620f, 510f, 128f);
+            var panel = new Rect(505f, 650f, 590f, 128f);
             DrawPanel(panel, new Color(0.02f, 0.04f, 0.07f, 0.94f));
-            GUI.Label(new Rect(570f, 638f, 460f, 32f),
-                "ENGINE 04 — LIVE FIRE EXERCISE", centerStyle);
-            GUI.Label(new Rect(570f, 674f, 460f, 54f),
-                "Move, jump, aim the nozzle, and hold LMB to spray.\n" +
-                "Press C for the gear locker. Wet tiles use the same water jet.",
+            GUI.Label(new Rect(530f, 668f, 540f, 32f),
+                "K-APARTMENT FIRE & RESCUE EXERCISE", centerStyle);
+            GUI.Label(new Rect(530f, 704f, 540f, 54f),
+                "Enter both apartment types, suppress each room fire, then press E to assist civilians.\n" +
+                "E also lifts furniture; RMB throws small props or places heavy blockers.",
                 bodyStyle);
         }
 
@@ -2350,7 +3161,7 @@ namespace FireCoop.Game
                 new Color(0.008f, 0.020f, 0.035f, 0.96f));
             GUI.Label(new Rect(475f, 315f, 650f, 70f), "MISSION COMPLETE", missionCompleteStyle);
             GUI.Label(new Rect(500f, 402f, 600f, 38f),
-                $"ALL {FireTargetCount} FIRE SOURCES SUPPRESSED", centerStyle);
+                $"{FireTargetCount} FIRES OUT   •   {RescueCivilianCount} CIVILIANS SAFE", centerStyle);
             GUI.Label(new Rect(500f, 454f, 600f, 70f),
                 $"CLEAR TIME  {FormatTime(missionElapsed)}\n" +
                 $"LOOPBACK PEERS  {NetworkConnectedPeerCount}/{ExpectedLoopbackPeerCount}   •   " +

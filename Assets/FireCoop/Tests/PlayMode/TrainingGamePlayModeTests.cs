@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using FireCoop.Game;
 using FireCoop.Hose;
@@ -163,6 +164,149 @@ namespace FireCoop.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ApartmentCivilianInteractionCandidates_AreReachable()
+        {
+            CaptureGlobalSettings();
+            var load = SceneManager.LoadSceneAsync(GameScenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            while (!load.isDone)
+            {
+                yield return null;
+            }
+
+            gameScene = SceneManager.GetSceneByPath(GameScenePath);
+            var runner = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root =>
+                    root.GetComponentsInChildren<FireCoopTrainingGame>(true))
+                .Single();
+            var frameCount = 0;
+            while (!runner.IsReady && runner.enabled && frameCount++ < ReadyFrameBudget)
+            {
+                yield return null;
+            }
+
+            Assert.That(runner.IsReady, Is.True, runner.LastError);
+            for (var civilianIndex = 0;
+                 civilianIndex < runner.RescueCivilians.Length;
+                 civilianIndex++)
+            {
+                var civilian = runner.RescueCivilians[civilianIndex];
+                runner.MovePlayerForTests(
+                    runner.CivilianApproachPositionsForTests[civilianIndex]);
+                for (var settleFrame = 0; settleFrame < 4; settleFrame++)
+                {
+                    runner.AimAtForTests(civilian.InteractionPoint);
+                    yield return null;
+                }
+
+                Assert.That(runner.TryInteractForTests(), Is.False);
+                var interactionOrigin = runner.PlayerPositionForTests +
+                                        Vector3.up * 1.15f;
+                var toCivilian = civilian.InteractionPoint - interactionOrigin;
+                var interactionFacing = Vector3.Dot(
+                    runner.VisualNozzleForwardForTests,
+                    toCivilian.normalized);
+                var hasBlocker = UnityEngine.Physics.Raycast(
+                    interactionOrigin,
+                    toCivilian.normalized,
+                    out var blocker,
+                    Mathf.Max(0f, toCivilian.magnitude - 0.12f),
+                    ~0,
+                    QueryTriggerInteraction.Ignore);
+                Assert.That(
+                    runner.InteractionCivilianForTests,
+                    Is.SameAs(civilian),
+                    $"Civilian {civilianIndex + 1} is not visible from its doorway approach. " +
+                    $"propCandidate={runner.InteractionPropForTests?.DisplayName ?? "none"} " +
+                    $"player={runner.PlayerPositionForTests} target={civilian.InteractionPoint} " +
+                    $"facing={interactionFacing:F3} " +
+                    $"blocker={(hasBlocker ? blocker.collider.name : "none")}");
+            }
+
+            runner.enabled = false;
+        }
+
+        [UnityTest]
+        public IEnumerator CivilianEvacuationRoutes_FitPlayerCapsuleThroughDoorsAndAvoidObstacles()
+        {
+            CaptureGlobalSettings();
+            var load = SceneManager.LoadSceneAsync(GameScenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            while (!load.isDone)
+            {
+                yield return null;
+            }
+
+            gameScene = SceneManager.GetSceneByPath(GameScenePath);
+            var runner = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root =>
+                    root.GetComponentsInChildren<FireCoopTrainingGame>(true))
+                .Single();
+            var frameCount = 0;
+            while (!runner.IsReady && runner.enabled && frameCount++ < ReadyFrameBudget)
+            {
+                yield return null;
+            }
+
+            Assert.That(runner.IsReady, Is.True, runner.LastError);
+            for (var settleFrame = 0; settleFrame < 12; settleFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            UnityEngine.Physics.SyncTransforms();
+            var playerController = runner
+                .GetComponentsInChildren<CharacterController>(true)
+                .Single();
+            Assert.That(playerController.radius, Is.EqualTo(0.34f).Within(0.001f));
+            Assert.That(playerController.height, Is.EqualTo(2.45f).Within(0.001f));
+            Assert.That(playerController.center.y, Is.EqualTo(1.20f).Within(0.001f));
+            Assert.That(playerController.skinWidth, Is.EqualTo(0.045f).Within(0.001f));
+
+            var sceneColliders = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Collider>(true))
+                .Where(collider => collider.enabled)
+                .ToArray();
+            Assert.That(
+                sceneColliders.Any(collider => collider.attachedRigidbody == null),
+                Is.True,
+                "The route query must include apartment walls and door frames.");
+            Assert.That(
+                runner.HouseholdProps
+                    .SelectMany(prop => prop.GetComponentsInChildren<Collider>(true))
+                    .Any(collider =>
+                        collider.enabled &&
+                        collider.attachedRigidbody != null &&
+                        !collider.attachedRigidbody.isKinematic),
+                Is.True,
+                "The route query must include settled dynamic household props.");
+
+            var clearanceFailures = new List<string>();
+            for (var civilianIndex = 0;
+                 civilianIndex < runner.RescueCivilians.Length;
+                 civilianIndex++)
+            {
+                clearanceFailures.AddRange(FindEvacuationRouteClearanceFailures(
+                    runner,
+                    playerController,
+                    civilianIndex,
+                    runner.CivilianApproachPositionsForTests[civilianIndex]));
+            }
+
+            Assert.That(
+                clearanceFailures,
+                Is.Empty,
+                "Every evacuation segment must fit the padded player capsule through " +
+                "real door openings while avoiding static walls and dynamic furniture. " +
+                string.Join(" | ", clearanceFailures));
+
+            runner.enabled = false;
+        }
+
+        [UnityTest]
         public IEnumerator TrainingGame_UsesAuthoritativeWaterForFireAndWetGrid()
         {
             CaptureGlobalSettings();
@@ -198,7 +342,13 @@ namespace FireCoop.Tests.PlayMode
             Assert.That(
                 runner.NetworkConnectedPeerCount,
                 Is.EqualTo(FireCoopTrainingGame.ExpectedLoopbackPeerCount));
-            Assert.That(runner.GeneratedMapPartCount, Is.GreaterThan(80));
+            Assert.That(
+                runner.CivilianCount,
+                Is.EqualTo(FireCoopTrainingGame.RescueCivilianCount));
+            Assert.That(
+                runner.InteractivePropCount,
+                Is.EqualTo(FireCoopTrainingGame.ExpectedInteractivePropCount));
+            Assert.That(runner.GeneratedMapPartCount, Is.GreaterThan(300));
             Assert.That(runner.GeneratedFirefighterPartCount, Is.GreaterThan(28));
             Assert.That(
                 runner.PeerAppearanceSignaturesForTests.Distinct().Count(),
@@ -217,6 +367,59 @@ namespace FireCoop.Tests.PlayMode
                     item.TryGetComponent<Collider>(out var boundaryCollider) &&
                     boundaryCollider.enabled),
                 Is.True);
+            var apartmentRoots = gameScene
+                .GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .Where(item =>
+                    item.name == "Korean Corridor Apartment A" ||
+                    item.name == "Korean Tower Apartment B")
+                .ToArray();
+            Assert.That(apartmentRoots, Has.Length.EqualTo(2));
+            Assert.That(
+                runner.FireApproachPositionsForTests,
+                Has.Length.EqualTo(FireCoopTrainingGame.FireTargetCount));
+            Assert.That(
+                runner.CivilianApproachPositionsForTests,
+                Has.Length.EqualTo(FireCoopTrainingGame.RescueCivilianCount));
+            for (var civilianIndex = 0;
+                 civilianIndex < FireCoopTrainingGame.RescueCivilianCount;
+                 civilianIndex++)
+            {
+                Assert.That(
+                    runner.GetCivilianEvacuationRouteForTests(civilianIndex),
+                    Is.Not.Empty,
+                    $"Civilian {civilianIndex + 1} must have a mapped evacuation route.");
+            }
+
+            Assert.That(
+                runner.RescueZoneRadiusForTests,
+                Is.GreaterThan(3f));
+
+            for (var settlePropFrame = 0; settlePropFrame < 12; settlePropFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            foreach (var prop in runner.HouseholdProps)
+            {
+                var lowestPoint = prop
+                    .GetComponentsInChildren<Collider>()
+                    .Min(collider => collider.bounds.min.y);
+                Assert.That(
+                    lowestPoint,
+                    Is.InRange(
+                        prop.SpawnSupportHeight - 0.12f,
+                        prop.SpawnSupportHeight + 0.06f),
+                    $"{prop.DisplayName} must settle on its intended support surface.");
+            }
+
+            var initialPropPenetrations = FindStaticPropPenetrations(
+                runner.HouseholdProps);
+            Assert.That(
+                initialPropPenetrations,
+                Is.Empty,
+                "Household props must not spawn inside walls or fire colliders. " +
+                string.Join(" | ", initialPropPenetrations));
 
             var originalAppearanceSignature =
                 runner.PlayerAppearanceSignatureForTests;
@@ -523,6 +726,75 @@ namespace FireCoop.Tests.PlayMode
             StringAssert.Contains("WATER ON TARGET", runner.FireFeedbackTextForTests);
             Assert.That(fire.Heat01, Is.LessThan(blockedHeat));
 
+            var firstCivilian = runner.RescueCivilians[0];
+            Assert.That(firstCivilian.State, Is.EqualTo(RescueCivilianState.Trapped));
+            runner.MovePlayerForTests(runner.CivilianApproachPositionsForTests[0]);
+            runner.AimAtForTests(firstCivilian.InteractionPoint);
+            yield return null;
+            Assert.That(
+                runner.TryInteractForTests(),
+                Is.False,
+                "A civilian must remain trapped while their linked room fire is active.");
+            Assert.That(firstCivilian.State, Is.EqualTo(RescueCivilianState.Trapped));
+            StringAssert.Contains("TOO HOT", runner.InteractionPromptForTests);
+
+            var waterProp = runner.HouseholdProps.Single(prop =>
+                prop.DisplayName == "DINING CHAIR 101");
+            var waterPropStart = waterProp.transform.position;
+            var waterPropTargetCollider = waterProp
+                .GetComponentsInChildren<Collider>()
+                .Single(collider => collider.name == "Back");
+            var waterPropPoint = waterPropTargetCollider.bounds.center;
+            var dispatchesBeforeWaterProp = runner.FluidDispatchCount;
+            runner.MovePlayerForTests(
+                new Vector3(waterPropPoint.x, 0.05f, waterPropPoint.z - 3.2f));
+            runner.AimAtForTests(waterPropPoint);
+            runner.SetSprayOverrideForTests(true);
+            for (var propSprayFrame = 0;
+                 propSprayFrame < 180 &&
+                 Vector3.Distance(waterProp.transform.position, waterPropStart) <= 0.04f;
+                 propSprayFrame++)
+            {
+                runner.AimAtForTests(waterPropTargetCollider.bounds.center);
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            runner.SetSprayOverrideForTests(false);
+            var nozzleToProp = waterPropTargetCollider.bounds.center -
+                               runner.PhysicsNozzleOutletPosition;
+            var hasWaterRayHit = UnityEngine.Physics.Raycast(
+                runner.PhysicsNozzleOutletPosition,
+                nozzleToProp.normalized,
+                out var waterRayHit,
+                nozzleToProp.magnitude + 0.2f,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+            Assert.That(
+                waterProp.WaterHitCount,
+                Is.GreaterThan(0),
+                "Water never reached DINING CHAIR 101. " +
+                $"rayHit={(hasWaterRayHit ? DescribeRouteCollider(waterRayHit.collider) : "none")} " +
+                $"outlet={runner.PhysicsNozzleOutletPosition} " +
+                $"target={waterPropTargetCollider.bounds.center} " +
+                $"aimError={Vector3.Angle(runner.PhysicsNozzleOutletForward, nozzleToProp):F2} " +
+                $"dispatchDelta={runner.FluidDispatchCount - dispatchesBeforeWaterProp}");
+            Assert.That(
+                waterProp.AcceptedWaterImpulseCount,
+                Is.GreaterThan(0),
+                "Authoritative water must queue force for an unobstructed household prop.");
+            for (var propSettleFrame = 0; propSettleFrame < 20; propSettleFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(
+                Vector3.Distance(waterProp.transform.position, waterPropStart),
+                Is.GreaterThan(0.025f),
+                "The water jet must visibly move a lightweight chair.");
+            waterProp.ResetProp();
+            yield return new WaitForFixedUpdate();
+
             for (var fireIndex = 0;
                  fireIndex < runner.FireTargets.Length;
                  fireIndex++)
@@ -530,10 +802,7 @@ namespace FireCoop.Tests.PlayMode
                 fire = runner.FireTargets[fireIndex];
                 firePoint = fire.transform.position + Vector3.up * 0.72f;
                 runner.MovePlayerForTests(
-                    new Vector3(
-                        fire.transform.position.x,
-                        0.05f,
-                        fire.transform.position.z - 5.2f));
+                    runner.FireApproachPositionsForTests[fireIndex]);
                 runner.AimAtForTests(firePoint);
                 runner.SetSprayOverrideForTests(false);
                 for (var settleFrame = 0; settleFrame < 24; settleFrame++)
@@ -555,10 +824,28 @@ namespace FireCoop.Tests.PlayMode
                 }
 
                 runner.SetSprayOverrideForTests(false);
+                var fireRayOrigin = runner.PhysicsNozzleOutletPosition +
+                                    runner.PhysicsNozzleOutletForward * 0.025f;
+                var fireRay = firePoint - fireRayOrigin;
+                var fireRayHits = UnityEngine.Physics.RaycastAll(
+                        fireRayOrigin,
+                        fireRay.normalized,
+                        fireRay.magnitude + 0.08f,
+                        ~0,
+                        QueryTriggerInteraction.Ignore)
+                    .OrderBy(hit => hit.distance)
+                    .Select(hit => DescribeRouteCollider(hit.collider))
+                    .ToArray();
                 Assert.That(
                     fire.Heat01,
                     Is.LessThan(initialHeat),
-                    $"Fire {fireIndex + 1} did not receive authoritative water.");
+                    $"Fire {fireIndex + 1} did not receive authoritative water. " +
+                    $"heat={fire.Heat01:F3} contacts={fire.ContactCount} " +
+                    $"occlusionRejects={fire.OccludedContactRejectCount} " +
+                    $"pressure={runner.CurrentPressure01:F3} " +
+                    $"outlet={runner.PhysicsNozzleOutletPosition} " +
+                    $"forward={runner.PhysicsNozzleOutletForward} target={firePoint} " +
+                    $"rayHits={string.Join(" -> ", fireRayHits)}");
                 Assert.That(
                     fire.IsExtinguished,
                     Is.True,
@@ -576,6 +863,159 @@ namespace FireCoop.Tests.PlayMode
                 StringAssert.Contains("FIRE OUT", fire.WorldFeedbackText);
                 StringAssert.Contains(fire.DisplayName, runner.FireFeedbackTextForTests);
             }
+
+            Assert.That(
+                runner.ExtinguishedFireCount,
+                Is.EqualTo(FireCoopTrainingGame.FireTargetCount));
+            yield return null;
+            Assert.That(
+                runner.MissionComplete,
+                Is.False,
+                "Extinguishing every fire must not finish the mission before civilians are safe.");
+
+            runner.MovePlayerForTests(new Vector3(-33f, 0.05f, 15.7f));
+            runner.SetLookAnglesForTests(180f, 8f);
+            yield return new WaitForSecondsRealtime(0.6f);
+            var indoorCameraDistance = Vector3.Distance(
+                runner.CameraPositionForTests,
+                runner.PlayerPositionForTests + Vector3.up * 1.45f);
+            Assert.That(
+                indoorCameraDistance,
+                Is.LessThan(4.2f),
+                "The third-person camera must pull forward before crossing an apartment wall.");
+
+            var heavyPropIndex = Array.FindIndex(
+                runner.HouseholdProps,
+                prop => prop.DisplayName == "SOFA 102");
+            var heavyProp = runner.HouseholdProps[heavyPropIndex];
+            var heavyBounds = heavyProp
+                .GetComponentsInChildren<Collider>()
+                .Select(collider => collider.bounds)
+                .Aggregate((combined, bounds) =>
+                {
+                    combined.Encapsulate(bounds);
+                    return combined;
+                });
+            Assert.That(heavyProp.IsHeavy, Is.True);
+            Assert.That(
+                Mathf.Max(heavyBounds.size.x, heavyBounds.size.z),
+                Is.GreaterThan(2f),
+                "Heavy furniture must be large enough to block an apartment doorway.");
+            runner.AimAtForTests(heavyProp.InteractionPoint);
+            Assert.That(
+                runner.TryInteractForTests(),
+                Is.False,
+                "A heavy prop must not be selectable from across the room.");
+            runner.MovePlayerForTests(new Vector3(-33.0f, 0.05f, 6.6f));
+            runner.AimAtForTests(heavyProp.InteractionPoint);
+            yield return null;
+            Assert.That(
+                runner.TryInteractForTests(),
+                Is.True,
+                "A nearby visible heavy prop must be selectable through the real E path.");
+            yield return new WaitForFixedUpdate();
+            Assert.That(runner.HeldPropForTests, Is.SameAs(heavyProp));
+            runner.SetLookAnglesForTests(0f, 8f);
+            runner.SetMovementFacingForTests(Vector2.up);
+            runner.MovePlayerForTests(new Vector3(-33.0f, 0.05f, 2.45f));
+            yield return new WaitForFixedUpdate();
+            Assert.That(runner.ReleaseHeldPropForTests(true), Is.True);
+            Assert.That(heavyProp.IsCarried, Is.False);
+            Assert.That(heavyProp.ThrowCount, Is.Zero, "Heavy furniture is placed, not thrown.");
+            yield return new WaitForFixedUpdate();
+            Assert.That(
+                UnityEngine.Physics.Raycast(
+                    new Vector3(-33.0f, 0.75f, 2.20f),
+                    Vector3.forward,
+                    out var doorwayBlockHit,
+                    3.5f,
+                    ~0,
+                    QueryTriggerInteraction.Ignore),
+                Is.True);
+            Assert.That(
+                doorwayBlockHit.collider.transform.IsChildOf(heavyProp.transform),
+                Is.True,
+                "Placed heavy furniture must physically block the apartment doorway.");
+
+            var throwablePropIndex = Array.FindIndex(
+                runner.HouseholdProps,
+                prop => prop.DisplayName == "TEA KETTLE");
+            var throwableProp = runner.HouseholdProps[throwablePropIndex];
+            Assert.That(throwableProp.CanThrow, Is.True);
+            var kettlePickedUp = false;
+            var kettleOffsets = new[]
+            {
+                new Vector3(1.55f, 0f, 0f),
+                new Vector3(0f, 0f, -1.55f),
+                new Vector3(0f, 0f, 1.55f),
+                new Vector3(-1.55f, 0f, 0f),
+            };
+            for (var offsetIndex = 0;
+                 offsetIndex < kettleOffsets.Length && !kettlePickedUp;
+                 offsetIndex++)
+            {
+                var interactionPoint = throwableProp.InteractionPoint;
+                var approach = interactionPoint + kettleOffsets[offsetIndex];
+                approach.y = 0.05f;
+                runner.MovePlayerForTests(approach);
+                runner.AimAtForTests(throwableProp.InteractionPoint);
+                yield return null;
+                if (!runner.TryInteractForTests())
+                {
+                    continue;
+                }
+
+                kettlePickedUp = runner.HeldPropForTests == throwableProp;
+                if (!kettlePickedUp)
+                {
+                    runner.ReleaseHeldPropForTests(false);
+                }
+            }
+
+            Assert.That(
+                kettlePickedUp,
+                Is.True,
+                "A nearby visible kettle must be selectable through the real E path.");
+            yield return new WaitForFixedUpdate();
+            Assert.That(runner.ReleaseHeldPropForTests(true), Is.True);
+            Assert.That(throwableProp.ThrowCount, Is.EqualTo(1));
+            Assert.That(throwableProp.Body.linearVelocity.magnitude, Is.GreaterThan(4f));
+
+            for (var civilianIndex = 0;
+                 civilianIndex < runner.RescueCivilians.Length;
+                 civilianIndex++)
+            {
+                var civilian = runner.RescueCivilians[civilianIndex];
+                Assert.That(civilian.State, Is.EqualTo(RescueCivilianState.Trapped));
+                runner.MovePlayerForTests(
+                    runner.CivilianApproachPositionsForTests[civilianIndex]);
+                for (var aimSettleFrame = 0; aimSettleFrame < 4; aimSettleFrame++)
+                {
+                    runner.AimAtForTests(civilian.InteractionPoint);
+                    yield return null;
+                }
+
+                Assert.That(
+                    runner.TryInteractForTests(),
+                    Is.True,
+                    $"Civilian {civilianIndex + 1} could not begin escort after fire control. " +
+                    $"prompt={runner.InteractionPromptForTests} " +
+                    $"civilianCandidate={runner.InteractionCivilianForTests?.DisplayName ?? "none"} " +
+                    $"propCandidate={runner.InteractionPropForTests?.DisplayName ?? "none"} " +
+                    $"player={runner.PlayerPositionForTests} target={civilian.InteractionPoint}");
+                Assert.That(civilian.IsFollowing, Is.True);
+                Assert.That(runner.EscortingCivilianForTests, Is.SameAs(civilian));
+                yield return EscortCivilianToSafety(
+                    runner,
+                    civilian,
+                    civilianIndex);
+                Assert.That(civilian.IsRescued, Is.True);
+                Assert.That(runner.EscortingCivilianForTests, Is.Null);
+            }
+
+            Assert.That(
+                runner.RescuedCivilianCount,
+                Is.EqualTo(FireCoopTrainingGame.RescueCivilianCount));
 
             var wetSurface = runner.WetSurfaces[4];
             var wetPoint = wetSurface.TargetCollider.bounds.center;
@@ -643,6 +1083,34 @@ namespace FireCoop.Tests.PlayMode
 
             Assert.That(runner.MissionComplete, Is.False);
             Assert.That(runner.ExtinguishedFireCount, Is.Zero);
+            Assert.That(runner.RescuedCivilianCount, Is.Zero);
+            Assert.That(
+                runner.RescueCivilians.All(civilian =>
+                    civilian.State == RescueCivilianState.Trapped &&
+                    Vector3.Distance(
+                        civilian.transform.position,
+                        civilian.SpawnPosition) <= 0.02f),
+                Is.True,
+                "Reset must return every civilian to their trapped spawn.");
+            Assert.That(runner.HeldPropForTests, Is.Null);
+            var invalidResetProps = runner.HouseholdProps
+                .Where(prop =>
+                    prop.IsCarried ||
+                    prop.WaterHitCount != 0 ||
+                    prop.ThrowCount != 0 ||
+                    Vector3.Distance(prop.transform.position, prop.SpawnPosition) > 0.12f ||
+                    Quaternion.Angle(prop.transform.rotation, prop.SpawnRotation) > 4f)
+                .Select(prop =>
+                    $"{prop.DisplayName}: carried={prop.IsCarried} " +
+                    $"water={prop.WaterHitCount} throws={prop.ThrowCount} " +
+                    $"distance={Vector3.Distance(prop.transform.position, prop.SpawnPosition):F3} " +
+                    $"angle={Quaternion.Angle(prop.transform.rotation, prop.SpawnRotation):F2}")
+                .ToArray();
+            Assert.That(
+                invalidResetProps,
+                Is.Empty,
+                "Reset must restore all movable household props. " +
+                string.Join(" | ", invalidResetProps));
             Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
             Assert.That(
                 runner.WetSurfaces.All(surface => surface.Wetness01 <= 0.0001f),
@@ -669,6 +1137,294 @@ namespace FireCoop.Tests.PlayMode
             Assert.That(SurfaceUpdateScheduler.Instance, Is.Null);
             Assert.That(Time.fixedDeltaTime, Is.EqualTo(originalFixedDeltaTime));
             Assert.That(RenderSettings.fog, Is.EqualTo(originalFog));
+        }
+
+        private static IEnumerator EscortCivilianToSafety(
+            FireCoopTrainingGame runner,
+            RescueCivilian civilian,
+            int civilianIndex)
+        {
+            var route = runner.GetCivilianEvacuationRouteForTests(civilianIndex);
+            var routeStart = runner.PlayerPositionForTests;
+            var playerController = runner
+                .GetComponentsInChildren<CharacterController>(true)
+                .Single();
+            UnityEngine.Physics.SyncTransforms();
+            var clearanceFailures = FindEvacuationRouteClearanceFailures(
+                runner,
+                playerController,
+                civilianIndex,
+                routeStart);
+            Assert.That(
+                clearanceFailures,
+                Is.Empty,
+                $"{civilian.DisplayName} route cannot be physically escorted. " +
+                string.Join(" | ", clearanceFailures));
+            for (var routeIndex = 0; routeIndex < route.Length; routeIndex++)
+            {
+                var routeEnd = route[routeIndex];
+                var stepCount = Mathf.Max(
+                    1,
+                    Mathf.CeilToInt(Vector3.Distance(routeStart, routeEnd) / 0.75f));
+                for (var routeStep = 1; routeStep <= stepCount; routeStep++)
+                {
+                    runner.MovePlayerForTests(Vector3.Lerp(
+                        routeStart,
+                        routeEnd,
+                        routeStep / (float)stepCount));
+                    runner.UpdateRescueForTests(0.21f);
+                    yield return null;
+                }
+
+                routeStart = routeEnd;
+            }
+
+            var rescueBudget = 180;
+            while (!civilian.IsRescued && rescueBudget-- > 0)
+            {
+                runner.UpdateRescueForTests(0.21f);
+                yield return null;
+            }
+        }
+
+        private static string[] FindEvacuationRouteClearanceFailures(
+            FireCoopTrainingGame runner,
+            CharacterController playerController,
+            int civilianIndex,
+            Vector3 routeStart)
+        {
+            var failures = new List<string>();
+            var route = runner.GetCivilianEvacuationRouteForTests(civilianIndex);
+            AddRouteWaypointClearanceFailure(
+                failures,
+                playerController,
+                civilianIndex,
+                0,
+                "approach",
+                routeStart);
+
+            for (var routeIndex = 0; routeIndex < route.Length; routeIndex++)
+            {
+                var routeEnd = route[routeIndex];
+                AddRouteSegmentClearanceFailure(
+                    failures,
+                    playerController,
+                    civilianIndex,
+                    routeIndex + 1,
+                    routeStart,
+                    routeEnd);
+                AddRouteWaypointClearanceFailure(
+                    failures,
+                    playerController,
+                    civilianIndex,
+                    routeIndex + 1,
+                    "waypoint",
+                    routeEnd);
+                routeStart = routeEnd;
+            }
+
+            return failures.Distinct().ToArray();
+        }
+
+        private static void AddRouteSegmentClearanceFailure(
+            ICollection<string> failures,
+            CharacterController playerController,
+            int civilianIndex,
+            int segmentIndex,
+            Vector3 routeStart,
+            Vector3 routeEnd)
+        {
+            var travel = routeEnd - routeStart;
+            var distance = travel.magnitude;
+            if (distance <= 0.001f)
+            {
+                return;
+            }
+
+            GetPaddedPlayerCapsule(
+                playerController,
+                routeStart,
+                out var bottom,
+                out var top,
+                out var radius,
+                out var capsuleBottomY);
+            var hit = UnityEngine.Physics.CapsuleCastAll(
+                    bottom,
+                    top,
+                    radius,
+                    travel / distance,
+                    distance,
+                    ~0,
+                    QueryTriggerInteraction.Ignore)
+                .Where(candidate =>
+                    !IsIgnoredRouteCollider(
+                        candidate.collider,
+                        playerController,
+                        capsuleBottomY))
+                .OrderBy(candidate => candidate.distance)
+                .FirstOrDefault();
+            if (hit.collider == null)
+            {
+                return;
+            }
+
+            failures.Add(
+                $"civilian={civilianIndex + 1} segment={segmentIndex} " +
+                $"from={routeStart} to={routeEnd} " +
+                $"blockedBy={DescribeRouteCollider(hit.collider)} " +
+                $"hitDistance={hit.distance:F3}m");
+        }
+
+        private static void AddRouteWaypointClearanceFailure(
+            ICollection<string> failures,
+            CharacterController playerController,
+            int civilianIndex,
+            int waypointIndex,
+            string waypointKind,
+            Vector3 position)
+        {
+            GetPaddedPlayerCapsule(
+                playerController,
+                position,
+                out var bottom,
+                out var top,
+                out var radius,
+                out var capsuleBottomY);
+            var blocker = UnityEngine.Physics.OverlapCapsule(
+                    bottom,
+                    top,
+                    radius,
+                    ~0,
+                    QueryTriggerInteraction.Ignore)
+                .Where(collider =>
+                    !IsIgnoredRouteCollider(
+                        collider,
+                        playerController,
+                        capsuleBottomY))
+                .OrderBy(collider => collider.name)
+                .FirstOrDefault();
+            if (blocker == null)
+            {
+                return;
+            }
+
+            failures.Add(
+                $"civilian={civilianIndex + 1} {waypointKind}={waypointIndex} " +
+                $"position={position} overlaps={DescribeRouteCollider(blocker)}");
+        }
+
+        private static void GetPaddedPlayerCapsule(
+            CharacterController playerController,
+            Vector3 rootPosition,
+            out Vector3 bottom,
+            out Vector3 top,
+            out float radius,
+            out float capsuleBottomY)
+        {
+            var scale = playerController.transform.lossyScale;
+            var horizontalScale = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+            var verticalScale = Mathf.Abs(scale.y);
+            var skin = playerController.skinWidth;
+            radius = playerController.radius * horizontalScale + skin;
+            var height = Mathf.Max(
+                playerController.height * verticalScale,
+                radius * 2f);
+            var axisHalfLength = Mathf.Max(0f, height * 0.5f - radius);
+            var up = playerController.transform.up;
+            var scaledCenter = Vector3.Scale(
+                playerController.center,
+                new Vector3(
+                    Mathf.Abs(scale.x),
+                    verticalScale,
+                    Mathf.Abs(scale.z)));
+            var center = rootPosition +
+                         playerController.transform.rotation * scaledCenter +
+                         up * (skin + 0.005f);
+            bottom = center - up * axisHalfLength;
+            top = center + up * axisHalfLength;
+            capsuleBottomY = Mathf.Min(bottom.y, top.y) - radius;
+        }
+
+        private static bool IsIgnoredRouteCollider(
+            Collider collider,
+            CharacterController playerController,
+            float capsuleBottomY)
+        {
+            if (collider == null ||
+                collider == playerController ||
+                collider.transform.IsChildOf(playerController.transform))
+            {
+                return true;
+            }
+
+            const float SupportSurfaceTolerance = 0.01f;
+            return collider.bounds.max.y <=
+                   capsuleBottomY + SupportSurfaceTolerance;
+        }
+
+        private static string DescribeRouteCollider(Collider collider)
+        {
+            var body = collider.attachedRigidbody;
+            var mobility = body != null && !body.isKinematic
+                ? "dynamic"
+                : "static";
+            var path = collider.name;
+            var ancestor = collider.transform.parent;
+            while (ancestor != null)
+            {
+                path = ancestor.name + "/" + path;
+                ancestor = ancestor.parent;
+            }
+
+            return $"{mobility}:{path}";
+        }
+
+        private static string[] FindStaticPropPenetrations(
+            InteractiveHouseholdProp[] props)
+        {
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (var prop in props)
+            {
+                foreach (var propCollider in prop.GetComponentsInChildren<Collider>())
+                {
+                    var overlaps = UnityEngine.Physics.OverlapBox(
+                        propCollider.bounds.center,
+                        propCollider.bounds.extents,
+                        Quaternion.identity,
+                        ~0,
+                        QueryTriggerInteraction.Ignore);
+                    foreach (var other in overlaps)
+                    {
+                        if (other == null ||
+                            other == propCollider ||
+                            other.transform.IsChildOf(prop.transform) ||
+                            other.attachedRigidbody != null)
+                        {
+                            continue;
+                        }
+
+                        if (!UnityEngine.Physics.ComputePenetration(
+                                propCollider,
+                                propCollider.transform.position,
+                                propCollider.transform.rotation,
+                                other,
+                                other.transform.position,
+                                other.transform.rotation,
+                                out _,
+                                out var penetration) ||
+                            penetration <= 0.015f)
+                        {
+                            continue;
+                        }
+
+                        failures.Add(
+                            $"{prop.DisplayName}/{propCollider.name} -> " +
+                            $"{other.name} ({penetration:F3}m)");
+                    }
+                }
+            }
+
+            return failures.Distinct().ToArray();
         }
 
         private GameObject CreateOcclusionWall(Vector3 outletPosition, Vector3 targetPoint)
