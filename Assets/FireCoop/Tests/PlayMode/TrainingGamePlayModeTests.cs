@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Linq;
 using FireCoop.Game;
@@ -74,6 +75,68 @@ namespace FireCoop.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void FirefighterCustomization_SerializesAndSanitizesVersionedData()
+        {
+            var appearance = FirefighterCustomizationCatalog.GetPreset(5);
+            appearance.bodyStyleIndex = 999;
+            appearance.skinToneIndex = -20;
+            appearance.customized = true;
+
+            var json = FirefighterCustomizationStore.Serialize(appearance);
+            Assert.That(
+                FirefighterCustomizationStore.TryDeserialize(
+                    json,
+                    out var restored),
+                Is.True);
+            Assert.That(
+                restored.bodyStyleIndex,
+                Is.EqualTo(FirefighterCustomizationCatalog.BodyStyleCount - 1));
+            Assert.That(restored.skinToneIndex, Is.Zero);
+            Assert.That(restored.customized, Is.True);
+            Assert.That(
+                FirefighterCustomizationStore.TryDeserialize(
+                    "{\"version\":999}",
+                    out var incompatible),
+                Is.False);
+            Assert.That(
+                incompatible.Signature,
+                Is.EqualTo(
+                    FirefighterCustomizationCatalog.DefaultAppearance.Signature));
+            Assert.That(
+                FirefighterCustomizationStore.TryDeserialize(
+                    "{\"version\":1}",
+                    out var incomplete),
+                Is.False);
+            Assert.That(
+                incomplete.Signature,
+                Is.EqualTo(
+                    FirefighterCustomizationCatalog.DefaultAppearance.Signature));
+            Assert.That(
+                FirefighterCustomizationStore.TryDeserialize(
+                    "not valid json",
+                    out var corrupted),
+                Is.False);
+            Assert.That(
+                corrupted.Signature,
+                Is.EqualTo(
+                    FirefighterCustomizationCatalog.DefaultAppearance.Signature));
+
+            var isolatedKey =
+                $"FireCoop.Tests.CharacterCustomization.{Guid.NewGuid():N}";
+            try
+            {
+                FirefighterCustomizationStore.Save(restored, isolatedKey);
+                var loaded = FirefighterCustomizationStore.Load(isolatedKey);
+                Assert.That(loaded.Signature, Is.EqualTo(restored.Signature));
+                Assert.That(loaded.customized, Is.True);
+            }
+            finally
+            {
+                FirefighterCustomizationStore.Delete(isolatedKey);
+            }
+        }
+
         [UnityTest]
         public IEnumerator InvalidConfiguration_RestoresGlobalStateImmediately()
         {
@@ -136,7 +199,13 @@ namespace FireCoop.Tests.PlayMode
                 runner.NetworkConnectedPeerCount,
                 Is.EqualTo(FireCoopTrainingGame.ExpectedLoopbackPeerCount));
             Assert.That(runner.GeneratedMapPartCount, Is.GreaterThan(80));
-            Assert.That(runner.GeneratedFirefighterPartCount, Is.GreaterThan(20));
+            Assert.That(runner.GeneratedFirefighterPartCount, Is.GreaterThan(28));
+            Assert.That(
+                runner.PeerAppearanceSignaturesForTests.Distinct().Count(),
+                Is.EqualTo(FireCoopTrainingGame.ExpectedLoopbackPeerCount - 1),
+                "Loopback peers must use visibly distinct fixed presets.");
+            var peerAppearanceSignatures =
+                runner.PeerAppearanceSignaturesForTests;
             var boundaries = gameScene
                 .GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
@@ -148,6 +217,174 @@ namespace FireCoop.Tests.PlayMode
                     item.TryGetComponent<Collider>(out var boundaryCollider) &&
                     boundaryCollider.enabled),
                 Is.True);
+
+            var originalAppearanceSignature =
+                runner.PlayerAppearanceSignatureForTests;
+            runner.SetLookAnglesForTests(22f, 5f);
+            runner.SetMovementFacingForTests(Vector2.left);
+            yield return null;
+            var customizationBodyForward =
+                runner.PlayerBodyForwardForTests;
+            var originalNozzlePosition =
+                runner.VisualNozzleOutletPositionForTests;
+            var originalNozzleForward = runner.VisualNozzleForwardForTests;
+            var originalTorsoScale = runner.PlayerTorsoScaleForTests;
+            var originalHoseAttachment =
+                runner.PlayerHoseAttachmentPositionForTests;
+            var dispatchesBeforeCustomization = runner.FluidDispatchCount;
+            var previewAppearance =
+                FirefighterCustomizationCatalog.GetPreset(5);
+            previewAppearance.bodyStyleIndex =
+                (runner.PlayerAppearanceForTests.bodyStyleIndex + 1) %
+                FirefighterCustomizationCatalog.BodyStyleCount;
+            previewAppearance.scbaEnabled = false;
+            previewAppearance.visorEnabled = false;
+            previewAppearance.radioEnabled = true;
+            previewAppearance.customized = true;
+
+            runner.OpenCustomizationForTests();
+            runner.ApplyCustomizationForTests(previewAppearance);
+            runner.SetSprayOverrideForTests(true);
+            for (var customizationFrame = 0;
+                 customizationFrame < 12;
+                 customizationFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            Assert.That(runner.CustomizationOpenForTests, Is.True);
+            Assert.That(
+                runner.PlayerAppearanceSignatureForTests,
+                Is.EqualTo(previewAppearance.Signature));
+            Assert.That(runner.PlayerScbaVisibleForTests, Is.False);
+            Assert.That(runner.PlayerVisorVisibleForTests, Is.False);
+            Assert.That(runner.PlayerRadioVisibleForTests, Is.True);
+            Assert.That(
+                runner.PlayerTorsoScaleForTests,
+                Is.Not.EqualTo(originalTorsoScale),
+                "Changing body build must visibly alter body-part proportions.");
+            Assert.That(
+                Vector4.Distance(
+                    runner.PlayerCoatColorForTests,
+                    FirefighterCustomizationCatalog.GetCoatColor(
+                        previewAppearance.coatColorIndex)),
+                Is.LessThan(0.001f));
+            Assert.That(
+                Vector4.Distance(
+                    runner.PlayerHelmetEmissionColorForTests,
+                    FirefighterCustomizationCatalog.GetHelmetColor(
+                        previewAppearance.helmetColorIndex) * 0.22f),
+                Is.LessThan(0.001f),
+                "Helmet emission must follow the selected helmet color.");
+            Assert.That(
+                Vector3.Distance(
+                    runner.VisualNozzleOutletPositionForTests,
+                    originalNozzlePosition),
+                Is.LessThan(0.001f),
+                "Body customization must not move the physics nozzle outlet.");
+            Assert.That(
+                Vector3.Dot(
+                    runner.VisualNozzleForwardForTests,
+                    originalNozzleForward),
+                Is.GreaterThan(0.999f));
+            Assert.That(
+                Vector3.Distance(
+                    runner.PlayerHoseAttachmentPositionForTests,
+                    originalHoseAttachment),
+                Is.LessThan(0.001f),
+                "Hiding SCBA visuals must keep the hose attachment alive.");
+            Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+            Assert.That(
+                runner.FluidDispatchCount,
+                Is.EqualTo(dispatchesBeforeCustomization),
+                "The customization UI must suppress water dispatch.");
+            yield return new WaitForSecondsRealtime(0.45f);
+            var previewCameraOffset = Vector3.ProjectOnPlane(
+                runner.CameraPositionForTests - runner.PlayerPositionForTests,
+                Vector3.up).normalized;
+            Assert.That(
+                Vector3.Dot(previewCameraOffset, customizationBodyForward),
+                Is.GreaterThan(0.80f),
+                "The locker front view must follow the body's movement-facing direction.");
+            runner.ToggleCustomizationViewForTests();
+            yield return new WaitForSecondsRealtime(0.65f);
+            var backPreviewCameraOffset = Vector3.ProjectOnPlane(
+                runner.CameraPositionForTests - runner.PlayerPositionForTests,
+                Vector3.up).normalized;
+            Assert.That(runner.CustomizationBackViewForTests, Is.True);
+            Assert.That(
+                Vector3.Dot(backPreviewCameraOffset, customizationBodyForward),
+                Is.LessThan(-0.80f),
+                "The locker back view must orbit behind the actual body direction.");
+
+            runner.SetSprayOverrideForTests(null);
+            runner.SetMouseHeldOverrideForTests(true);
+            runner.CancelCustomizationForTests();
+            for (var heldAfterCloseFrame = 0;
+                 heldAfterCloseFrame < 8;
+                 heldAfterCloseFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            Assert.That(runner.CustomizationOpenForTests, Is.False);
+            Assert.That(runner.SprayReleaseGateActiveForTests, Is.True);
+            Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.0001f));
+            Assert.That(
+                runner.FluidDispatchCount,
+                Is.EqualTo(dispatchesBeforeCustomization),
+                "Holding the GUI close click must not start spraying.");
+            Assert.That(
+                runner.PlayerAppearanceSignatureForTests,
+                Is.EqualTo(originalAppearanceSignature),
+                "Cancel must restore the appearance from before the locker opened.");
+
+            runner.SetMouseHeldOverrideForTests(false);
+            yield return null;
+            Assert.That(runner.SprayReleaseGateActiveForTests, Is.False);
+            runner.SetMouseHeldOverrideForTests(true);
+            for (var freshClickFrame = 0;
+                 freshClickFrame < 24 && runner.CurrentPressure01 <= 0.05f;
+                 freshClickFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            Assert.That(
+                runner.CurrentPressure01,
+                Is.GreaterThan(0.05f),
+                "A fresh click after release must be allowed to spray.");
+            runner.SetMouseHeldOverrideForTests(false);
+            for (var pressureReleaseFrame = 0;
+                 pressureReleaseFrame < 90 && runner.CurrentPressure01 > 0.001f;
+                 pressureReleaseFrame++)
+            {
+                yield return new WaitForFixedUpdate();
+                yield return null;
+            }
+
+            runner.SetMouseHeldOverrideForTests(null);
+            Assert.That(runner.CurrentPressure01, Is.Zero.Within(0.001f));
+
+            runner.OpenCustomizationForTests();
+            runner.ApplyCustomizationForTests(previewAppearance);
+            runner.ApplyCustomizationSessionForTests();
+            yield return null;
+            Assert.That(
+                runner.PlayerAppearanceSignatureForTests,
+                Is.EqualTo(previewAppearance.Signature));
+            CollectionAssert.AreEqual(
+                peerAppearanceSignatures,
+                runner.PeerAppearanceSignaturesForTests,
+                "P1 customization must not leak into loopback peer visuals.");
+            Assert.That(
+                runner.NetworkConnectedPeerCount,
+                Is.EqualTo(FireCoopTrainingGame.ExpectedLoopbackPeerCount));
+            var appliedAppearanceSignature =
+                runner.PlayerAppearanceSignatureForTests;
 
             runner.SetLookAnglesForTests(35f, 6f);
             yield return new WaitForSecondsRealtime(0.2f);
@@ -412,6 +649,10 @@ namespace FireCoop.Tests.PlayMode
                 Is.True,
                 "Reset must restore the authoritative wet grid to a dry state.");
             Assert.That(runner.FireFeedbackTextForTests, Is.Empty);
+            Assert.That(
+                runner.PlayerAppearanceSignatureForTests,
+                Is.EqualTo(appliedAppearanceSignature),
+                "Mission reset must preserve the chosen character appearance.");
             Assert.That(
                 runner.FireTargets.All(target =>
                     target.SuppressionAppliedCount == 0 &&

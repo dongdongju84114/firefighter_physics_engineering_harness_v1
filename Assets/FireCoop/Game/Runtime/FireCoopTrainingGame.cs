@@ -55,6 +55,17 @@ namespace FireCoop.Game
 
         private static FireCoopTrainingGame instance;
 
+        private enum CustomizationOption
+        {
+            Preset,
+            Body,
+            Skin,
+            Coat,
+            Trousers,
+            Helmet,
+            Reflective,
+        }
+
         [SerializeField]
         private Camera gameCamera;
 
@@ -111,7 +122,14 @@ namespace FireCoop.Game
         private bool buildStarted;
         private bool runtimeCleanedUp;
         private bool suppressSprayThisFrame;
+        private bool suppressSprayUntilMouseReleased;
+        private bool customizationOpen;
+        private bool customizationBackView;
+        private bool cursorCapturedBeforeCustomization;
         private bool? sprayOverride;
+        private bool? mouseHeldOverride;
+        private FirefighterAppearance currentAppearance;
+        private FirefighterAppearance customizationSnapshot;
         private float verticalVelocity;
         private float yaw;
         private float bodyYaw;
@@ -121,6 +139,7 @@ namespace FireCoop.Game
         private float introTimer;
         private float suppressionFeedbackTimer;
         private float fireOutFeedbackTimer;
+        private float customizationSavedTimer;
         private float originalFixedDeltaTime;
         private float originalTimeScale;
         private bool originalRunInBackground;
@@ -141,6 +160,8 @@ namespace FireCoop.Game
         private GUIStyle fireNameStyle;
         private GUIStyle centerStyle;
         private GUIStyle missionCompleteStyle;
+        private GUIStyle customizationButtonStyle;
+        private GUIStyle customizationActiveButtonStyle;
         private Texture2D whiteTexture;
 
         public bool IsConfigured =>
@@ -184,11 +205,48 @@ namespace FireCoop.Game
         public Vector3 VisualNozzleForwardForTests => playerView?.NozzleOutlet != null
             ? playerView.NozzleOutlet.forward
             : Vector3.forward;
+        public Vector3 VisualNozzleOutletPositionForTests =>
+            playerView?.NozzleOutlet != null
+                ? playerView.NozzleOutlet.position
+                : Vector3.zero;
         public bool FireHitFeedbackActiveForTests =>
             suppressionFeedbackTimer > 0f && activeSuppressionTarget != null;
         public string FireFeedbackTextForTests => GetFireFeedbackText();
         public Vector3 CameraForwardForTests =>
             gameCamera != null ? gameCamera.transform.forward : Vector3.forward;
+        public Vector3 CameraPositionForTests =>
+            gameCamera != null ? gameCamera.transform.position : Vector3.zero;
+        public FirefighterAppearance PlayerAppearanceForTests => currentAppearance;
+        public string PlayerAppearanceSignatureForTests => currentAppearance.Signature;
+        public bool CustomizationOpenForTests => customizationOpen;
+        public bool CustomizationBackViewForTests => customizationBackView;
+        public bool SprayReleaseGateActiveForTests =>
+            suppressSprayUntilMouseReleased;
+        public bool PlayerVisorVisibleForTests =>
+            playerView != null && playerView.IsVisorVisible;
+        public bool PlayerScbaVisibleForTests =>
+            playerView != null && playerView.IsScbaVisible;
+        public bool PlayerHelmetLampVisibleForTests =>
+            playerView != null && playerView.IsHelmetLampVisible;
+        public bool PlayerRadioVisibleForTests =>
+            playerView != null && playerView.IsRadioVisible;
+        public Color PlayerCoatColorForTests => playerView != null
+            ? playerView.AppliedCoatColor
+            : Color.clear;
+        public Color PlayerHelmetEmissionColorForTests => playerView != null
+            ? playerView.AppliedHelmetEmissionColor
+            : Color.clear;
+        public Vector3 PlayerTorsoScaleForTests => playerView != null
+            ? playerView.AppliedTorsoScale
+            : Vector3.one;
+        public Vector3 PlayerHoseAttachmentPositionForTests =>
+            playerView?.HoseAttachment != null
+                ? playerView.HoseAttachment.position
+                : Vector3.zero;
+        public string[] PeerAppearanceSignaturesForTests => peerVisuals
+            .Where(peer => peer?.View != null)
+            .Select(peer => peer.View.CurrentAppearance.Signature)
+            .ToArray();
 
         private sealed class WetSurfaceVisual
         {
@@ -285,14 +343,24 @@ namespace FireCoop.Game
             }
 
             suppressSprayThisFrame = false;
+            var mouseHeld = mouseHeldOverride ?? Input.GetMouseButton(0);
+            if (suppressSprayUntilMouseReleased)
+            {
+                suppressSprayUntilMouseReleased = mouseHeld;
+                suppressSprayThisFrame = suppressSprayUntilMouseReleased;
+            }
+
             suppressionFeedbackTimer = Mathf.Max(
                 0f,
                 suppressionFeedbackTimer - Time.unscaledDeltaTime);
             fireOutFeedbackTimer = Mathf.Max(
                 0f,
                 fireOutFeedbackTimer - Time.unscaledDeltaTime);
+            customizationSavedTimer = Mathf.Max(
+                0f,
+                customizationSavedTimer - Time.unscaledDeltaTime);
 
-            if (!missionComplete && !paused)
+            if (!missionComplete && !paused && !customizationOpen)
             {
                 missionElapsed += Time.deltaTime;
             }
@@ -301,7 +369,7 @@ namespace FireCoop.Game
             if (!automatedSmoke)
             {
                 HandlePauseAndCursorInput();
-                if (!paused)
+                if (!paused && !customizationOpen)
                 {
                     HandlePlayerInput();
                 }
@@ -346,14 +414,30 @@ namespace FireCoop.Game
             var forward = yawRotation * Vector3.forward;
             var right = yawRotation * Vector3.right;
             var pivot = player.position + Vector3.up * CameraPivotHeight;
-            var desiredPosition = pivot - forward * CameraDistance +
-                                  right * CameraShoulderOffset +
-                                  Vector3.up * CameraHeightAbovePivot;
+            var previewForward = playerView != null
+                ? Vector3.ProjectOnPlane(playerView.BodyForward, Vector3.up).normalized
+                : forward;
+            if (previewForward.sqrMagnitude <= 0.001f)
+            {
+                previewForward = forward;
+            }
+
+            var previewRight = Vector3.Cross(Vector3.up, previewForward).normalized;
+            var desiredPosition = customizationOpen
+                ? pivot +
+                  (customizationBackView ? -previewForward : previewForward) * 4.35f -
+                  previewRight * 1.05f +
+                  Vector3.up * 0.48f
+                : pivot - forward * CameraDistance +
+                  right * CameraShoulderOffset +
+                  Vector3.up * CameraHeightAbovePivot;
             gameCamera.transform.position = Vector3.Lerp(
                 gameCamera.transform.position,
                 desiredPosition,
                 1f - Mathf.Exp(-CameraPositionSharpness * Time.unscaledDeltaTime));
-            var target = GetCameraAimTarget();
+            var target = customizationOpen
+                ? player.position + Vector3.up * 1.32f
+                : GetCameraAimTarget();
             var direction = target - gameCamera.transform.position;
             if (direction.sqrMagnitude > 0.001f)
             {
@@ -419,6 +503,39 @@ namespace FireCoop.Game
         public void SetSprayOverrideForTests(bool? held)
         {
             sprayOverride = held;
+        }
+
+        public void SetMouseHeldOverrideForTests(bool? held)
+        {
+            mouseHeldOverride = held;
+        }
+
+        public void OpenCustomizationForTests()
+        {
+            OpenCustomization();
+        }
+
+        public void ApplyCustomizationForTests(FirefighterAppearance appearance)
+        {
+            ApplyPlayerAppearance(appearance);
+        }
+
+        public void ToggleCustomizationViewForTests()
+        {
+            if (customizationOpen)
+            {
+                customizationBackView = !customizationBackView;
+            }
+        }
+
+        public void ApplyCustomizationSessionForTests()
+        {
+            CloseCustomization(false, false);
+        }
+
+        public void CancelCustomizationForTests()
+        {
+            CloseCustomization(true, false);
         }
 
         public void AimAtForTests(Vector3 worldPoint)
@@ -528,6 +645,7 @@ namespace FireCoop.Game
             missionComplete = false;
             introTimer = 4f;
             sprayOverride = null;
+            mouseHeldOverride = null;
             activeSuppressionTarget = null;
             fireOutFeedbackTarget = null;
             suppressionFeedbackTimer = 0f;
@@ -585,6 +703,7 @@ namespace FireCoop.Game
             StopAllCoroutines();
             IsReady = false;
             sprayOverride = false;
+            mouseHeldOverride = false;
             pressureController?.TryResetPressure();
             ShutdownNetwork();
 
@@ -748,8 +867,16 @@ namespace FireCoop.Game
             characterController.slopeLimit = 48f;
             characterController.skinWidth = 0.045f;
 
+            currentAppearance = automatedSmoke || Application.isBatchMode
+                ? FirefighterCustomizationCatalog.DefaultAppearance
+                : FirefighterCustomizationStore.Load();
             playerView = playerObject.AddComponent<ProceduralFirefighterView>();
-            playerView.Build(palette, palette.SafetyYellow, "P1  ENGINE-04", true);
+            playerView.Build(
+                palette,
+                palette.SafetyYellow,
+                "P1  ENGINE-04",
+                true,
+                currentAppearance);
             ApplyAimTransform();
 
             var anchorObject = new GameObject("Physics Nozzle Hand Anchor");
@@ -949,7 +1076,8 @@ namespace FireCoop.Game
                     palette,
                     accents[i],
                     $"P{peerId}  RESCUE-{i + 2:00}  •  {24 + i * 11}ms",
-                    false);
+                    false,
+                    FirefighterCustomizationCatalog.GetPreset(i + 1));
                 peerVisuals.Add(new PeerVisual
                 {
                     PeerId = peerId,
@@ -1042,6 +1170,28 @@ namespace FireCoop.Game
 
         private void HandlePauseAndCursorInput()
         {
+            if (customizationOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.V))
+                {
+                    customizationBackView = !customizationBackView;
+                    return;
+                }
+
+                if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.Escape))
+                {
+                    CloseCustomization(true, false);
+                }
+
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                OpenCustomization();
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.P))
             {
                 paused = !paused;
@@ -1064,6 +1214,91 @@ namespace FireCoop.Game
             {
                 ResetMission();
             }
+        }
+
+        private void OpenCustomization()
+        {
+            if (!IsReady || customizationOpen)
+            {
+                return;
+            }
+
+            customizationSnapshot = currentAppearance;
+            cursorCapturedBeforeCustomization = cursorCaptured;
+            customizationOpen = true;
+            customizationBackView = false;
+            cursorCaptured = false;
+            moveAmount = 0f;
+            SetPressureTarget(0f);
+            ApplyCursorState();
+        }
+
+        private void CloseCustomization(bool restoreSnapshot, bool save)
+        {
+            if (!customizationOpen)
+            {
+                return;
+            }
+
+            if (restoreSnapshot)
+            {
+                ApplyPlayerAppearance(customizationSnapshot);
+            }
+            else if (save)
+            {
+                FirefighterCustomizationStore.Save(currentAppearance);
+                customizationSavedTimer = 2.4f;
+            }
+
+            customizationOpen = false;
+            cursorCaptured = cursorCapturedBeforeCustomization;
+            suppressSprayUntilMouseReleased = true;
+            SetPressureTarget(0f);
+            ApplyCursorState();
+        }
+
+        private void ApplyPlayerAppearance(FirefighterAppearance appearance)
+        {
+            currentAppearance = FirefighterCustomizationCatalog.Sanitize(appearance);
+            playerView?.ApplyAppearance(currentAppearance);
+        }
+
+        private void SetCustomizationOption(
+            CustomizationOption option,
+            int value)
+        {
+            if (option == CustomizationOption.Preset)
+            {
+                ApplyPlayerAppearance(
+                    FirefighterCustomizationCatalog.GetPreset(value));
+                return;
+            }
+
+            var appearance = currentAppearance;
+            appearance.customized = true;
+            switch (option)
+            {
+                case CustomizationOption.Body:
+                    appearance.bodyStyleIndex = value;
+                    break;
+                case CustomizationOption.Skin:
+                    appearance.skinToneIndex = value;
+                    break;
+                case CustomizationOption.Coat:
+                    appearance.coatColorIndex = value;
+                    break;
+                case CustomizationOption.Trousers:
+                    appearance.trouserColorIndex = value;
+                    break;
+                case CustomizationOption.Helmet:
+                    appearance.helmetColorIndex = value;
+                    break;
+                case CustomizationOption.Reflective:
+                    appearance.reflectiveColorIndex = value;
+                    break;
+            }
+
+            ApplyPlayerAppearance(appearance);
         }
 
         private void HandlePlayerInput()
@@ -1200,11 +1435,13 @@ namespace FireCoop.Game
 
         private void UpdatePressureInput()
         {
+            var mouseHeld = mouseHeldOverride ?? Input.GetMouseButton(0);
             var held = sprayOverride ??
                        (!automatedSmoke &&
                         !suppressSprayThisFrame &&
-                        Input.GetMouseButton(0));
-            if (paused)
+                        !suppressSprayUntilMouseReleased &&
+                        mouseHeld);
+            if (paused || customizationOpen)
             {
                 held = false;
             }
@@ -1657,22 +1894,38 @@ namespace FireCoop.Game
                 new Vector3(scale, scale, 1f));
 
             DrawMissionPanel();
-            DrawSquadPanel();
-            DrawStatusBar();
-            DrawCrosshair();
-            DrawFireFeedback();
-            if (introTimer > 0f)
+            if (!customizationOpen)
             {
-                DrawIntroCard();
+                DrawSquadPanel();
             }
 
-            if (paused)
+            DrawStatusBar();
+            if (customizationOpen)
             {
-                DrawCenteredOverlay("PAUSED", "Press P to resume");
+                DrawCustomizationPanel();
             }
-            else if (missionComplete)
+            else
             {
-                DrawMissionCompleteOverlay();
+                DrawCrosshair();
+                DrawFireFeedback();
+                if (introTimer > 0f)
+                {
+                    DrawIntroCard();
+                }
+
+                if (paused)
+                {
+                    DrawCenteredOverlay("PAUSED", "Press P to resume");
+                }
+                else if (missionComplete)
+                {
+                    DrawMissionCompleteOverlay();
+                }
+
+                if (customizationSavedTimer > 0f)
+                {
+                    DrawCustomizationSavedToast();
+                }
             }
 
             GUI.matrix = previousMatrix;
@@ -1754,8 +2007,273 @@ namespace FireCoop.Game
                 "WASD MOVE   SHIFT SPRINT   SPACE JUMP   MOUSE AIM   LMB SPRAY",
                 smallStyle);
             GUI.Label(new Rect(1000f, 841f, 540f, 26f),
-                "R RESET   P PAUSE   ESC CURSOR   CLICK RECAPTURE   ARROWS ALT AIM",
+                "C GEAR LOCKER   R RESET   P PAUSE   ESC CURSOR   ARROWS ALT AIM",
                 smallStyle);
+        }
+
+        private void DrawCustomizationPanel()
+        {
+            var panel = new Rect(986f, 28f, 586f, 748f);
+            DrawPanel(panel, new Color(0.012f, 0.025f, 0.045f, 0.97f));
+            GUI.Label(
+                new Rect(1012f, 46f, 356f, 34f),
+                "GEAR LOCKER // CHARACTER",
+                titleStyle);
+            if (GUI.Button(
+                    new Rect(1382f, 44f, 162f, 36f),
+                    customizationBackView ? "V  •  VIEW: BACK" : "V  •  VIEW: FRONT",
+                    customizationButtonStyle))
+            {
+                customizationBackView = !customizationBackView;
+            }
+
+            GUI.Label(
+                new Rect(1012f, 78f, 532f, 42f),
+                "LIVE PREVIEW  •  COSMETIC ONLY  •  PHYSICS UNCHANGED",
+                smallStyle);
+
+            var appearance = currentAppearance;
+            var presetName = FirefighterCustomizationCatalog.GetPresetName(
+                appearance.presetIndex);
+            if (appearance.customized)
+            {
+                presetName += "  /  CUSTOM";
+            }
+
+            DrawCustomizationOptionRow(
+                126f,
+                "ROLE PRESET",
+                presetName,
+                null,
+                CustomizationOption.Preset,
+                appearance.presetIndex,
+                FirefighterCustomizationCatalog.PresetCount);
+            DrawCustomizationOptionRow(
+                184f,
+                "BODY BUILD",
+                FirefighterCustomizationCatalog.GetBodyStyleName(
+                    appearance.bodyStyleIndex),
+                null,
+                CustomizationOption.Body,
+                appearance.bodyStyleIndex,
+                FirefighterCustomizationCatalog.BodyStyleCount);
+            DrawCustomizationOptionRow(
+                242f,
+                "SKIN TONE",
+                FirefighterCustomizationCatalog.GetSkinToneName(
+                    appearance.skinToneIndex),
+                FirefighterCustomizationCatalog.GetSkinToneColor(
+                    appearance.skinToneIndex),
+                CustomizationOption.Skin,
+                appearance.skinToneIndex,
+                FirefighterCustomizationCatalog.SkinToneCount);
+            DrawCustomizationOptionRow(
+                300f,
+                "TURNOUT COAT",
+                FirefighterCustomizationCatalog.GetCoatColorName(
+                    appearance.coatColorIndex),
+                FirefighterCustomizationCatalog.GetCoatColor(
+                    appearance.coatColorIndex),
+                CustomizationOption.Coat,
+                appearance.coatColorIndex,
+                FirefighterCustomizationCatalog.CoatColorCount);
+            DrawCustomizationOptionRow(
+                358f,
+                "TROUSERS",
+                FirefighterCustomizationCatalog.GetTrouserColorName(
+                    appearance.trouserColorIndex),
+                FirefighterCustomizationCatalog.GetTrouserColor(
+                    appearance.trouserColorIndex),
+                CustomizationOption.Trousers,
+                appearance.trouserColorIndex,
+                FirefighterCustomizationCatalog.TrouserColorCount);
+            DrawCustomizationOptionRow(
+                416f,
+                "HELMET",
+                FirefighterCustomizationCatalog.GetHelmetColorName(
+                    appearance.helmetColorIndex),
+                FirefighterCustomizationCatalog.GetHelmetColor(
+                    appearance.helmetColorIndex),
+                CustomizationOption.Helmet,
+                appearance.helmetColorIndex,
+                FirefighterCustomizationCatalog.HelmetColorCount);
+            DrawCustomizationOptionRow(
+                474f,
+                "REFLECTIVE",
+                FirefighterCustomizationCatalog.GetReflectiveColorName(
+                    appearance.reflectiveColorIndex),
+                FirefighterCustomizationCatalog.GetReflectiveColor(
+                    appearance.reflectiveColorIndex),
+                CustomizationOption.Reflective,
+                appearance.reflectiveColorIndex,
+                FirefighterCustomizationCatalog.ReflectiveColorCount);
+
+            GUI.Label(new Rect(1012f, 535f, 532f, 26f), "EQUIPMENT LOADOUT", sectionStyle);
+            if (DrawCustomizationToggle(
+                    new Rect(1012f, 568f, 254f, 42f),
+                    "FACE VISOR",
+                    appearance.visorEnabled))
+            {
+                appearance.visorEnabled = !appearance.visorEnabled;
+                ApplyCustomizedAppearance(appearance);
+            }
+
+            if (DrawCustomizationToggle(
+                    new Rect(1282f, 568f, 262f, 42f),
+                    "SCBA TANK",
+                    appearance.scbaEnabled))
+            {
+                appearance.scbaEnabled = !appearance.scbaEnabled;
+                ApplyCustomizedAppearance(appearance);
+            }
+
+            if (DrawCustomizationToggle(
+                    new Rect(1012f, 620f, 254f, 42f),
+                    "HELMET LAMP",
+                    appearance.helmetLampEnabled))
+            {
+                appearance.helmetLampEnabled = !appearance.helmetLampEnabled;
+                ApplyCustomizedAppearance(appearance);
+            }
+
+            if (DrawCustomizationToggle(
+                    new Rect(1282f, 620f, 262f, 42f),
+                    "CHEST RADIO",
+                    appearance.radioEnabled))
+            {
+                appearance.radioEnabled = !appearance.radioEnabled;
+                ApplyCustomizedAppearance(appearance);
+            }
+
+            GUI.Label(
+                    new Rect(1012f, 674f, 532f, 26f),
+                "V VIEW  •  C / ESC CANCEL  •  SAVE PERSISTS",
+                smallStyle);
+            if (GUI.Button(
+                    new Rect(1012f, 714f, 118f, 42f),
+                    "DEFAULT",
+                    customizationButtonStyle))
+            {
+                ApplyPlayerAppearance(
+                    FirefighterCustomizationCatalog.DefaultAppearance);
+            }
+
+            if (GUI.Button(
+                    new Rect(1140f, 714f, 126f, 42f),
+                    "APPLY",
+                    customizationButtonStyle))
+            {
+                CloseCustomization(false, false);
+            }
+
+            if (GUI.Button(
+                    new Rect(1276f, 714f, 140f, 42f),
+                    "SAVE & CLOSE",
+                    customizationActiveButtonStyle))
+            {
+                CloseCustomization(false, true);
+            }
+
+            if (GUI.Button(
+                    new Rect(1426f, 714f, 118f, 42f),
+                    "CANCEL",
+                    customizationButtonStyle))
+            {
+                CloseCustomization(true, false);
+            }
+        }
+
+        private void DrawCustomizationOptionRow(
+            float y,
+            string label,
+            string value,
+            Color? swatch,
+            CustomizationOption option,
+            int currentIndex,
+            int optionCount)
+        {
+            GUI.Label(new Rect(1012f, y + 9f, 124f, 28f), label, smallStyle);
+            if (GUI.Button(
+                    new Rect(1142f, y, 42f, 42f),
+                    "‹",
+                    customizationButtonStyle))
+            {
+                SetCustomizationOption(
+                    option,
+                    FirefighterCustomizationCatalog.Wrap(
+                        currentIndex - 1,
+                        optionCount));
+            }
+
+            var valueRect = new Rect(1194f, y, 298f, 42f);
+            if (GUI.Button(
+                    valueRect,
+                    swatch.HasValue ? $"      {value}" : value,
+                    customizationActiveButtonStyle))
+            {
+                SetCustomizationOption(
+                    option,
+                    FirefighterCustomizationCatalog.Wrap(
+                        currentIndex + 1,
+                        optionCount));
+            }
+
+            if (swatch.HasValue)
+            {
+                DrawColorSwatch(
+                    new Rect(valueRect.x + 14f, valueRect.y + 10f, 22f, 22f),
+                    swatch.Value);
+            }
+
+            if (GUI.Button(
+                    new Rect(1502f, y, 42f, 42f),
+                    "›",
+                    customizationButtonStyle))
+            {
+                SetCustomizationOption(
+                    option,
+                    FirefighterCustomizationCatalog.Wrap(
+                        currentIndex + 1,
+                        optionCount));
+            }
+        }
+
+        private bool DrawCustomizationToggle(Rect rect, string label, bool enabled)
+        {
+            return GUI.Button(
+                rect,
+                $"{label}   {(enabled ? "ON" : "OFF")}",
+                enabled ? customizationActiveButtonStyle : customizationButtonStyle);
+        }
+
+        private void DrawColorSwatch(Rect rect, Color color)
+        {
+            GUI.color = new Color(1f, 1f, 1f, 0.30f);
+            GUI.DrawTexture(
+                new Rect(rect.x - 2f, rect.y - 2f, rect.width + 4f, rect.height + 4f),
+                whiteTexture);
+            GUI.color = color;
+            GUI.DrawTexture(rect, whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        private void ApplyCustomizedAppearance(FirefighterAppearance appearance)
+        {
+            appearance.customized = true;
+            ApplyPlayerAppearance(appearance);
+        }
+
+        private void DrawCustomizationSavedToast()
+        {
+            DrawPanel(
+                new Rect(620f, 80f, 360f, 60f),
+                new Color(0.01f, 0.04f, 0.055f, 0.94f));
+            GUI.color = new Color(0.20f, 0.96f, 0.58f);
+            GUI.Label(
+                new Rect(640f, 94f, 320f, 32f),
+                "CHARACTER LOADOUT SAVED",
+                centerStyle);
+            GUI.color = Color.white;
         }
 
         private void DrawCrosshair()
@@ -1822,7 +2340,7 @@ namespace FireCoop.Game
                 "ENGINE 04 — LIVE FIRE EXERCISE", centerStyle);
             GUI.Label(new Rect(570f, 674f, 460f, 54f),
                 "Move, jump, aim the nozzle, and hold LMB to spray.\n" +
-                "Wet-floor tiles respond to the same authoritative water jet.",
+                "Press C for the gear locker. Wet tiles use the same water jet.",
                 bodyStyle);
         }
 
@@ -1891,6 +2409,10 @@ namespace FireCoop.Game
             centerStyle.alignment = TextAnchor.MiddleCenter;
             missionCompleteStyle ??= CreateGuiStyle(44, FontStyle.Bold, new Color(0.20f, 0.92f, 0.58f));
             missionCompleteStyle.alignment = TextAnchor.MiddleCenter;
+            customizationButtonStyle ??= CreateButtonStyle(
+                new Color(0.72f, 0.80f, 0.88f));
+            customizationActiveButtonStyle ??= CreateButtonStyle(
+                new Color(0.20f, 0.90f, 1f));
         }
 
         private static GUIStyle CreateGuiStyle(
@@ -1906,6 +2428,21 @@ namespace FireCoop.Game
                 richText = false,
                 wordWrap = true,
             };
+        }
+
+        private static GUIStyle CreateButtonStyle(Color textColor)
+        {
+            var style = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 14,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+            };
+            style.normal.textColor = textColor;
+            style.hover.textColor = Color.white;
+            style.active.textColor = Color.white;
+            style.focused.textColor = textColor;
+            return style;
         }
 
         private static string FormatTime(float seconds)
